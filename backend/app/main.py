@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import json
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_connection, init_db
@@ -11,6 +11,7 @@ from app.services.ai_adapter import analyze_with_fallback
 from app.services.audit import get_audit_history, record_audit_event
 from app.services.classification import classify_document, load_taxonomy
 from app.services.extraction import extract_fields
+from app.services.ingestion import extract_text_from_upload
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.validation import validate_document
 
@@ -155,6 +156,27 @@ def api_process(doc: DocumentInput):
         review_id=review_id,
         review_status=review_status,
         audit_event_id=audit_id,
+    )
+
+
+@app.post("/api/v1/documents/upload", response_model=ProcessResponse)
+async def api_upload(
+    document_id: str = Form(...),
+    domain: str = Form("insurance"),
+    file: UploadFile = File(...),
+):
+    content = await file.read()
+    try:
+        extracted_text, _ = extract_text_from_upload(file.filename or "", content)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return api_process(
+        DocumentInput(
+            document_id=document_id,
+            domain=domain,
+            text=extracted_text,
+        )
     )
 
 
