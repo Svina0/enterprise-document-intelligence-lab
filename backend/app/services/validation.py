@@ -19,7 +19,7 @@ def validate_document(
     issues: List[ValidationIssue] = []
     reasons: List[str] = []
 
-    if not cat_cfg or cat_cfg["category_id"] == "CAT-20":
+    if not cat_cfg or document_type == "Other / Unclassified":
         issues.append(
             ValidationIssue(
                 field="document_type",
@@ -44,8 +44,11 @@ def validate_document(
             )
             reasons.append(f"Missing required field: {req_field}")
 
+    if domain == "govtech":
+        reasons.append("GovTech policy: authorized human review required; never auto-modify 7/12 records.")
+
     passed = len(issues) == 0
-    review_required = (not passed) or ambiguous
+    review_required = (not passed) or ambiguous or (domain == "govtech")
 
     return ValidationResult(
         passed=passed,

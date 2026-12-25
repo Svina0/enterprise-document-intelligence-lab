@@ -11,6 +11,15 @@ APPLICANT_RE = re.compile(r"Applicant:\s*([A-Za-z ]+?)(?:\s+on\s+|\s+for\s+|\.|,
 PROVIDER_RE = re.compile(r"Provider:\s*([A-Za-z ]+?)(?:\s+dated\s+|\s+amount\s+|\.|,|$)", re.IGNORECASE)
 COVERAGE_RE = re.compile(r"coverage:\s*([A-Za-z ]+?)(?:\.|,|$)", re.IGNORECASE)
 
+# GovTech (English + Marathi labels)
+DISTRICT_RE = re.compile(r"(?:District|जिल्हा):\s*([^,\n\.]+)", re.IGNORECASE)
+TALUKA_RE = re.compile(r"(?:Taluka|तालुका):\s*([^,\n\.]+)", re.IGNORECASE)
+VILLAGE_RE = re.compile(r"(?:Village|गाव):\s*([^,\n\.]+)", re.IGNORECASE)
+SURVEY_RE = re.compile(r"(?:Survey|Gat|गट क्रमांक|सर्वे क्रमांक):\s*([^,\n\.]+)", re.IGNORECASE)
+MUTATION_RE = re.compile(r"(?:Mutation|Ferfar Ref|फेरफार क्रमांक):\s*([^,\n\.]+)", re.IGNORECASE)
+AREA_RE = re.compile(r"(?:Area|क्षेत्र):\s*([^,\n\.]+)", re.IGNORECASE)
+CHANGE_RE = re.compile(r"(?:Change|Proposed Change|बदल):\s*([^,\n\.]+)", re.IGNORECASE)
+
 
 def extract_fields(
     document_id: str,
@@ -20,40 +29,49 @@ def extract_fields(
     domain: str = "insurance",
 ) -> ExtractionResult:
     fields: Dict[str, Any] = {}
-
     date_match = DATE_RE.search(text)
-    claim_match = CLAIM_RE.search(text)
-    policy_match = POLICY_RE.search(text)
-    amount_match = AMOUNT_RE.search(text)
-    applicant_match = APPLICANT_RE.search(text)
-    provider_match = PROVIDER_RE.search(text)
-    coverage_match = COVERAGE_RE.search(text)
 
-    if claim_match:
-        fields["claim_reference"] = claim_match.group(1).upper()
-    if policy_match:
-        fields["policy_number"] = policy_match.group(1).upper()
-    if amount_match:
-        fields["amount"] = amount_match.group(1).replace(",", "")
-    if applicant_match:
-        fields["applicant_name"] = applicant_match.group(1).strip()
-    if provider_match:
-        fields["provider_name"] = provider_match.group(1).strip()
-    if coverage_match:
-        fields["coverage_type"] = coverage_match.group(1).strip()
-
-    if date_match:
-        d_val = date_match.group(1)
-        if document_type == "Claim Form":
-            fields["loss_date"] = d_val
-        elif document_type == "Policy Document":
-            fields["effective_date"] = d_val
-        elif document_type == "New Business Application":
-            fields["submission_date"] = d_val
-        elif document_type == "Medical Report":
-            fields["service_date"] = d_val
-        else:
-            fields["document_date"] = d_val
+    if domain == "govtech":
+        for key, regex in [
+            ("district", DISTRICT_RE),
+            ("taluka", TALUKA_RE),
+            ("village", VILLAGE_RE),
+            ("survey_number", SURVEY_RE),
+            ("mutation_ref", MUTATION_RE),
+            ("land_area", AREA_RE),
+            ("proposed_change_type", CHANGE_RE),
+        ]:
+            m = regex.search(text)
+            if m:
+                fields[key] = m.group(1).strip()
+        if date_match:
+            fields["record_date"] = date_match.group(1)
+    else:
+        for key, regex, upper in [
+            ("claim_reference", CLAIM_RE, True),
+            ("policy_number", POLICY_RE, True),
+            ("applicant_name", APPLICANT_RE, False),
+            ("provider_name", PROVIDER_RE, False),
+            ("coverage_type", COVERAGE_RE, False),
+        ]:
+            m = regex.search(text)
+            if m:
+                fields[key] = m.group(1).upper() if upper else m.group(1).strip()
+        am = AMOUNT_RE.search(text)
+        if am:
+            fields["amount"] = am.group(1).replace(",", "")
+        if date_match:
+            d_val = date_match.group(1)
+            if document_type == "Claim Form":
+                fields["loss_date"] = d_val
+            elif document_type in {"Policy Document", "Policy Schedule", "Policy Endorsement", "Coverage Declaration"}:
+                fields["effective_date"] = d_val
+            elif document_type == "New Business Application":
+                fields["submission_date"] = d_val
+            elif document_type == "Medical Report":
+                fields["service_date"] = d_val
+            else:
+                fields["document_date"] = d_val
 
     return ExtractionResult(
         document_id=document_id,

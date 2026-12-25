@@ -4,13 +4,18 @@ from typing import Dict, List
 
 from app.models import ClassificationResult
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "insurance_taxonomy_v1.json"
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
+DOMAIN_CONFIGS = {
+    "insurance": CONFIG_DIR / "insurance_taxonomy_v1.json",
+    "govtech": CONFIG_DIR / "govtech_taxonomy_v1.json",
+}
 
 
 def load_taxonomy(domain: str = "insurance") -> Dict:
-    if domain != "insurance":
-        raise ValueError(f"Domain '{domain}' adapter not enabled yet. Use 'insurance' in Increment 1.")
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+    cfg_path = DOMAIN_CONFIGS.get(domain)
+    if not cfg_path or not cfg_path.exists():
+        raise ValueError(f"Unsupported domain '{domain}'. Available: {list(DOMAIN_CONFIGS.keys())}")
+    with open(cfg_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -21,10 +26,10 @@ def classify_document(document_id: str, text: str, domain: str = "insurance") ->
     matches: List[tuple] = []
     unclassified = None
     for cat in taxonomy["categories"]:
-        if cat["category_id"] == "CAT-20":
+        if cat["document_type"] == "Other / Unclassified":
             unclassified = cat
             continue
-        hit_keywords = [kw for kw in cat["keywords"] if kw in lowered]
+        hit_keywords = [kw for kw in cat["keywords"] if kw.lower() in lowered]
         if hit_keywords:
             matches.append((cat, hit_keywords))
 
@@ -34,15 +39,15 @@ def classify_document(document_id: str, text: str, domain: str = "insurance") ->
         ambiguous = False
         review_rec = "Human Review Required - no recognized category keywords."
     else:
-        # Sort by number of keyword hits descending for deterministic selection
         matches.sort(key=lambda item: len(item[1]), reverse=True)
         chosen, matched_kw = matches[0]
         ambiguous = len(matches) > 1
-        review_rec = (
-            "Human Review Required - multiple categories matched."
-            if ambiguous
-            else "Proceed to extraction and rule validation."
-        )
+        if domain == "govtech":
+            review_rec = "Human Review Required - official land records are never auto-modified."
+        elif ambiguous:
+            review_rec = "Human Review Required - multiple categories matched."
+        else:
+            review_rec = "Proceed to extraction and rule validation."
 
     return ClassificationResult(
         document_id=document_id,

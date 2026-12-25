@@ -1,0 +1,132 @@
+{
+  "domain": "govtech",
+  "rule_version": "gov-mh-v1.0.0",
+  "note": "Proposed synthetic POC taxonomy for Maharashtra 7/12 & Ferfar review. Not an official government taxonomy.",
+  "categories": [
+    {
+      "category_id": "GOV-01",
+      "document_type": "7/12 Extract",
+      "document_subtype": "Satbara Utara",
+      "description": "Synthetic land record extract (७/१२ उतारा).",
+      "keywords": [
+        "7/12",
+        "७/१२",
+        "satbara",
+        "सातबारा",
+        "उतारा"
+      ],
+      "required_fields": [
+        "district",
+        "taluka",
+        "village",
+        "survey_number"
+      ],
+      "optional_fields": [
+        "land_area",
+        "record_date"
+      ],
+      "validation_rules": {
+        "record_date": "date"
+      },
+      "review_triggers": [
+        "missing_required_field",
+        "human_verification_required"
+      ]
+    },
+    {
+      "category_id": "GOV-02",
+      "document_type": "Ferfar / Mutation Application",
+      "document_subtype": "Mutation Notice / Entry",
+      "description": "Synthetic mutation application or entry (फेरफार अर्ज/नोंद).",
+      "keywords": [
+        "ferfar",
+        "फेरफार",
+        "mutation",
+        "नोंद"
+      ],
+      "required_fields": [
+        "village",
+        "survey_number",
+        "mutation_ref"
+      ],
+      "optional_fields": [
+        "district",
+        "taluka",
+        "proposed_change_type",
+        "record_date"
+      ],
+      "validation_rules": {
+        "record_date": "date"
+      },
+      "review_triggers": [
+        "missing_required_field",
+        "authorized_officer_review_required"
+      ]
+    },
+    {
+      "category_id": "GOV-03",
+      "document_type": "Sale Deed",
+      "document_subtype": "Transfer Instrument",
+      "description": "Synthetic sale deed supporting mutation review (खरेदीखत).",
+      "keywords": [
+        "sale deed",
+        "खरेदीखत",
+        "deed of sale"
+      ],
+      "required_fields": [
+        "survey_number",
+        "record_date"
+      ],
+      "optional_fields": [
+        "village",
+        "district",
+        "land_area"
+      ],
+      "validation_rules": {
+        "record_date": "date"
+      },
+      "review_triggers": [
+        "missing_required_field"
+      ]
+    },
+    {
+      "category_id": "GOV-04",
+      "document_type": "Land Record Correction Request",
+      "document_subtype": "Rectification Application",
+      "description": "Synthetic request proposing a correction to a land record.",
+      "keywords": [
+        "correction request",
+        "rectification",
+        "दुरुस्ती अर्ज",
+        "दुरुस्ती"
+      ],
+      "required_fields": [
+        "survey_number",
+        "proposed_change_type"
+      ],
+      "optional_fields": [
+        "village",
+        "mutation_ref",
+        "record_date"
+      ],
+      "validation_rules": {},
+      "review_triggers": [
+        "missing_required_field",
+        "never_auto_modify_official_record"
+      ]
+    },
+    {
+      "category_id": "GOV-10",
+      "document_type": "Other / Unclassified",
+      "document_subtype": "Manual Triage",
+      "description": "Unclassified GovTech intake document.",
+      "keywords": [],
+      "required_fields": [],
+      "optional_fields": [],
+      "validation_rules": {},
+      "review_triggers": [
+        "unclassified_document"
+      ]
+    }
+  ]
+}

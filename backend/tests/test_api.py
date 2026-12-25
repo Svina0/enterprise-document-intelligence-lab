@@ -109,3 +109,21 @@ def test_review_decision_and_duplicate_decision_guard():
     aud = client.get("/api/v1/audit/T-REV")
     assert aud.status_code == 200
     assert len(aud.json()["events"]) == 2
+
+
+def test_govtech_marathi_ferfar_extraction():
+    r = client.post(
+        "/api/v1/documents/process",
+        json={
+            "document_id": "GOV-T01",
+            "domain": "govtech",
+            "text": "फेरफार अर्ज. जिल्हा: सातारा, तालुका: कराड, गाव: विंग, गट क्रमांक: 221, फेरफार क्रमांक: FER-908, तारीख: 2026-12-10.",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["classification"]["document_type"] == "Ferfar / Mutation Application"
+    assert body["extraction"]["extracted_fields"]["district"] == "सातारा"
+    assert body["extraction"]["extracted_fields"]["mutation_ref"] == "FER-908"
+    assert body["validation"]["review_required"] is True
+    assert body["review_id"] is not None
