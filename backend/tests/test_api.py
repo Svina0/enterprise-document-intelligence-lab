@@ -145,3 +145,59 @@ def test_analyze_ai_ready_fallback():
     assert body["proposed_category"] == "Claim Form"
     assert body["result_source"] == "deterministic_rule_baseline_fallback"
     assert body["model_version"] == "none_deterministic_fallback"
+
+
+def test_audit_001_govtech_review_decision_preserves_rule_version():
+    res = client.post(
+        "/api/v1/documents/process",
+        json={
+            "document_id": "GOV-AUD-001",
+            "domain": "govtech",
+            "text": "फेरफार अर्ज. जिल्हा: सातारा, तालुका: कराड, गाव: विंग, गट क्रमांक: 221, फेरफार क्रमांक: FER-909, तारीख: 2026-12-10.",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    expected_rule_version = body["rule_version"]
+    review_id = body["review_id"]
+    assert review_id is not None
+
+    dec = client.post(
+        f"/api/v1/reviews/{review_id}/decision",
+        json={
+            "decision": "Approved",
+            "reviewer_id": "vinay_demo",
+            "reason": "Verified Marathi mutation record.",
+        },
+    )
+    assert dec.status_code == 200
+
+    aud = client.get("/api/v1/audit/GOV-AUD-001")
+    assert aud.status_code == 200
+    events = aud.json()["events"]
+    assert len(events) == 2
+    decision_event = next(e for e in events if e["event_type"] == "REVIEW_DECISION")
+    assert decision_event["rule_version"] == expected_rule_version
+    assert decision_event["rule_version"] != "ins-v1.0.0"
+
+
+def test_extract_001_insurance_pattern_variants():
+    r = client.post(
+        "/api/v1/documents/extract",
+        json={
+            "document_id": "EXT-001",
+            "domain": "insurance",
+            "text": (
+                "Policy Schedule POL12345. "
+                "Applicant Name: Jaya Deshmukh, "
+                "Coverage Type: Comprehensive Motor, "
+                "Effective 25-12-2026."
+            ),
+        },
+    )
+    assert r.status_code == 200
+    fields = r.json()["extracted_fields"]
+    assert fields["policy_number"] == "POL12345"
+    assert fields["applicant_name"] == "Jaya Deshmukh"
+    assert fields["coverage_type"] == "Comprehensive Motor"
+    assert fields["effective_date"] == "25-12-2026"
