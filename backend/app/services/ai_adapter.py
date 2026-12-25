@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+import os
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
@@ -14,6 +15,13 @@ class AIExtractionResponse(BaseModel):
     review_recommendation: str
 
 
+class AIExtractionOutput(BaseModel):
+    proposed_category: str
+    proposed_subtype: str
+    extracted_fields: Dict[str, str]
+    confidence_note: str
+
+
 class BaseAIAdapter(ABC):
     @abstractmethod
     def analyze(self, document_id: str, text: str, domain: str) -> Optional[AIExtractionResponse]:
@@ -25,6 +33,36 @@ class UnavailableAIAdapter(BaseAIAdapter):
 
     def analyze(self, document_id: str, text: str, domain: str) -> Optional[AIExtractionResponse]:
         return None
+
+
+def analyze_with_gemini(text: str, domain: str) -> Optional[dict]:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return None  # Uses deterministic fallback safely
+
+    model = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    from google import genai
+
+    client = genai.Client(api_key=api_key)
+    interaction = client.interactions.create(
+        model=model,
+        system_instruction=(
+            f"You are a document triage assistant for the {domain} domain. "
+            "Extract only facts present in the text. Never invent missing values."
+        ),
+        input=text,
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": AIExtractionOutput.model_json_schema(),
+        },
+    )
+    parsed = AIExtractionOutput.model_validate_json(interaction.output_text)
+    return {
+        **parsed.model_dump(),
+        "model_version": model,
+        "result_source": "gemini_interactions_api",
+    }
 
 
 def get_ai_adapter(provider: str = "none") -> BaseAIAdapter:
