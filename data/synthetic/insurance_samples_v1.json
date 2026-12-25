@@ -1,0 +1,32 @@
+[
+  {
+    "document_id": "DOC-101",
+    "domain": "insurance",
+    "text": "First Notice of Loss claim CLM-1001 reported on 2026-10-02 for policy POL-5501. Estimated loss INR 25000."
+  },
+  {
+    "document_id": "DOC-102",
+    "domain": "insurance",
+    "text": "Preliminary claim intake CLM-1002 received without incident date."
+  },
+  {
+    "document_id": "DOC-103",
+    "domain": "insurance",
+    "text": "Annual motor policy POL-5502 renewal schedule effective 2026-11-01."
+  },
+  {
+    "document_id": "DOC-104",
+    "domain": "insurance",
+    "text": "New business application submitted by Applicant: Asha Deshmukh on 2026-12-01 for coverage: Commercial Property."
+  },
+  {
+    "document_id": "DOC-105",
+    "domain": "insurance",
+    "text": "Hospital discharge summary and medical bill from Provider: Sahyadri Synthetic Clinic dated 2026-09-18 amount INR 12400."
+  },
+  {
+    "document_id": "DOC-106",
+    "domain": "insurance",
+    "text": "Scanned cover sheet received by mailroom with illegible header."
+  }
+]

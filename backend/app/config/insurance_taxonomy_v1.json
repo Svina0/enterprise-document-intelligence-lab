@@ -1,0 +1,72 @@
+{
+  "domain": "insurance",
+  "rule_version": "ins-v1.0.0",
+  "note": "Proposed synthetic POC taxonomy (5 starter categories). Not official insurer NBS rules.",
+  "categories": [
+    {
+      "category_id": "CAT-01",
+      "document_type": "New Business Application",
+      "document_subtype": "Submission Intake",
+      "description": "Initial insurance proposal or new business submission form.",
+      "keywords": ["new business", "application", "proposal", "submission"],
+      "required_fields": ["applicant_name", "submission_date", "coverage_type"],
+      "optional_fields": ["reference_id", "broker_name"],
+      "validation_rules": {
+        "submission_date": "date"
+      },
+      "review_triggers": ["missing_required_field", "ambiguous_classification"]
+    },
+    {
+      "category_id": "CAT-02",
+      "document_type": "Policy Document",
+      "document_subtype": "Policy Schedule / Terms",
+      "description": "Policy renewal schedule, endorsement, or coverage terms.",
+      "keywords": ["policy", "renewal", "endorsement", "deductible"],
+      "required_fields": ["policy_number", "effective_date"],
+      "optional_fields": ["applicant_name", "coverage_type"],
+      "validation_rules": {
+        "policy_number": "policy_id",
+        "effective_date": "date"
+      },
+      "review_triggers": ["missing_required_field", "invalid_format"]
+    },
+    {
+      "category_id": "CAT-14",
+      "document_type": "Medical Report",
+      "document_subtype": "Hospital / Billing Summary",
+      "description": "Hospital discharge summary, diagnostic invoice, or medical bill.",
+      "keywords": ["medical", "hospital", "discharge", "diagnostic", "pharmacy"],
+      "required_fields": ["service_date", "provider_name"],
+      "optional_fields": ["amount", "claim_reference"],
+      "validation_rules": {
+        "service_date": "date"
+      },
+      "review_triggers": ["missing_required_field"]
+    },
+    {
+      "category_id": "CAT-15",
+      "document_type": "Claim Form",
+      "document_subtype": "First Notice of Loss (FNOL)",
+      "description": "Claim notification or loss intake form.",
+      "keywords": ["claim", "first notice of loss", "fnol", "loss report"],
+      "required_fields": ["claim_reference", "loss_date"],
+      "optional_fields": ["policy_number", "amount"],
+      "validation_rules": {
+        "claim_reference": "claim_id",
+        "loss_date": "date"
+      },
+      "review_triggers": ["missing_required_field", "invalid_format"]
+    },
+    {
+      "category_id": "CAT-20",
+      "document_type": "Other / Unclassified",
+      "document_subtype": "Manual Triage",
+      "description": "Documents without sufficient keyword evidence.",
+      "keywords": [],
+      "required_fields": [],
+      "optional_fields": [],
+      "validation_rules": {},
+      "review_triggers": ["unclassified_document"]
+    }
+  ]
+}

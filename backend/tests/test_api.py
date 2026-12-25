@@ -1,0 +1,111 @@
+import os
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.database import DB_PATH, init_db
+from app.main import app
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def clean_db():
+    if DB_PATH.exists():
+        os.remove(DB_PATH)
+    init_db()
+    yield
+    if DB_PATH.exists():
+        os.remove(DB_PATH)
+
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_categories_loaded():
+    r = client.get("/api/v1/categories?domain=insurance")
+    assert r.status_code == 200
+    assert len(r.json()["categories"]) == 5
+
+
+def test_process_valid_claim_extracts_and_clears():
+    r = client.post(
+        "/api/v1/documents/process",
+        json={
+            "document_id": "T-001",
+            "domain": "insurance",
+            "text": "First Notice of Loss claim CLM-9001 reported on 2026-10-05.",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["classification"]["document_type"] == "Claim Form"
+    assert body["extraction"]["extracted_fields"]["claim_reference"] == "CLM-9001"
+    assert body["validation"]["passed"] is True
+    assert body["review_id"] is None
+
+
+def test_process_claim_missing_date_routes_to_review():
+    r = client.post(
+        "/api/v1/documents/process",
+        json={
+            "document_id": "T-002",
+            "domain": "insurance",
+            "text": "Claim intake CLM-9002 received without date.",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["validation"]["passed"] is False
+    assert body["validation"]["review_required"] is True
+    assert body["review_id"] is not None
+
+
+def test_duplicate_document_id_rejected():
+    payload = {
+        "document_id": "T-DUP",
+        "domain": "insurance",
+        "text": "Policy POL-1001 renewal effective 2026-11-01.",
+    }
+    assert client.post("/api/v1/documents/process", json=payload).status_code == 200
+    assert client.post("/api/v1/documents/process", json=payload).status_code == 409
+
+
+def test_review_decision_and_duplicate_decision_guard():
+    res = client.post(
+        "/api/v1/documents/process",
+        json={"document_id": "T-REV", "domain": "insurance", "text": "Unreadable scan sheet."},
+    )
+    review_id = res.json()["review_id"]
+    dec = client.post(
+        f"/api/v1/reviews/{review_id}/decision",
+        json={
+            "decision": "Approved",
+            "reviewer_id": "vinay_demo",
+            "reason": "Verified manually against intake log.",
+            "proposed_corrections": {"document_type": "Policy Document"},
+        },
+    )
+    assert dec.status_code == 200
+    assert dec.json()["status"] == "Approved"
+
+    # Second final decision must be rejected
+    dup = client.post(
+        f"/api/v1/reviews/{review_id}/decision",
+        json={"decision": "Rejected", "reviewer_id": "vinay_demo", "reason": "Duplicate attempt."},
+    )
+    assert dup.status_code == 409
+
+    # Audit trail must contain both events
+    aud = client.get("/api/v1/audit/T-REV")
+    assert aud.status_code == 200
+    assert len(aud.json()["events"]) == 2

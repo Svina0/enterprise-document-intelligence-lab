@@ -1,0 +1,74 @@
+from typing import Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, Field
+
+DomainType = Literal["insurance", "govtech"]
+ReviewStatus = Literal[
+    "Pending Review",
+    "In Review",
+    "Correction Proposed",
+    "Approved",
+    "Rejected",
+    "Needs More Information",
+]
+
+
+class DocumentInput(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    domain: DomainType = "insurance"
+    text: str = Field(..., min_length=1)
+
+
+class ClassificationResult(BaseModel):
+    document_id: str
+    domain: str
+    category_id: str
+    document_type: str
+    document_subtype: str
+    matched_keywords: List[str]
+    ambiguous: bool
+    result_source: str = "deterministic_rule_baseline"
+    rule_version: str
+    model_version: Optional[str] = None
+    review_recommendation: str
+
+
+class ExtractionResult(BaseModel):
+    document_id: str
+    domain: str
+    document_type: str
+    extracted_fields: Dict[str, Any]
+    extraction_source: str = "deterministic_regex_baseline"
+    rule_version: str
+
+
+class ValidationIssue(BaseModel):
+    field: str
+    code: str
+    message: str
+
+
+class ValidationResult(BaseModel):
+    passed: bool
+    issues: List[ValidationIssue]
+    review_required: bool
+    review_reasons: List[str]
+
+
+class ProcessResponse(BaseModel):
+    document_id: str
+    domain: str
+    rule_version: str
+    processing_status: str
+    classification: ClassificationResult
+    extraction: ExtractionResult
+    validation: ValidationResult
+    review_id: Optional[str] = None
+    review_status: Optional[str] = None
+    audit_event_id: str
+
+
+class ReviewDecisionRequest(BaseModel):
+    decision: Literal["Approved", "Rejected", "Correction Proposed", "Needs More Information"]
+    reviewer_id: str = Field(default="demo_reviewer_local", min_length=1, max_length=64)
+    reason: str = Field(..., min_length=3, max_length=500)
+    proposed_corrections: Optional[Dict[str, Any]] = None
