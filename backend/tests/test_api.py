@@ -17,12 +17,14 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def clean_db():
-    if DB_PATH.exists():
-        os.remove(DB_PATH)
+    for _ in range(2):
+        if DB_PATH.exists():
+            try:
+                os.remove(DB_PATH)
+            except PermissionError:
+                pass
     init_db()
     yield
-    if DB_PATH.exists():
-        os.remove(DB_PATH)
 
 
 def test_health():
