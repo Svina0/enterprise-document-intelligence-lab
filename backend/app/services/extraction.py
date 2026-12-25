@@ -3,22 +3,31 @@ from typing import Any, Dict
 
 from app.models import ExtractionResult
 
-DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b")
-CLAIM_RE = re.compile(r"\b(CLM-\d{3,})\b", re.IGNORECASE)
-POLICY_RE = re.compile(r"\b(POL-\d{3,})\b", re.IGNORECASE)
+DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})\b")
+CLAIM_RE = re.compile(r"\b(CLM-?\d{3,})\b", re.IGNORECASE)
+POLICY_RE = re.compile(r"\b(POL-?\d{3,})\b", re.IGNORECASE)
 AMOUNT_RE = re.compile(r"(?:INR|USD|\$)\s?([0-9,]+(?:\.\d{1,2})?)", re.IGNORECASE)
-APPLICANT_RE = re.compile(r"Applicant:\s*([A-Za-z ]+?)(?:\s+on\s+|\s+for\s+|\.|,|$)", re.IGNORECASE)
-PROVIDER_RE = re.compile(r"Provider:\s*([A-Za-z ]+?)(?:\s+dated\s+|\s+amount\s+|\.|,|$)", re.IGNORECASE)
-COVERAGE_RE = re.compile(r"coverage:\s*([A-Za-z ]+?)(?:\.|,|$)", re.IGNORECASE)
+APPLICANT_RE = re.compile(
+    r"\bApplicant(?:\s+Name)?\s*[:\-]\s*([A-Za-z][A-Za-z .'-]+?)(?:\s+on\s+|\s+for\s+|\.|,|\n|$)",
+    re.IGNORECASE,
+)
+PROVIDER_RE = re.compile(
+    r"\bProvider\s*[:\-]\s*([A-Za-z][A-Za-z .'-]+?)(?:\s+dated\s+|\s+amount\s+|\.|,|\n|$)",
+    re.IGNORECASE,
+)
+COVERAGE_RE = re.compile(
+    r"\bCoverage(?:\s+Type)?\s*[:\-]\s*([A-Za-z][A-Za-z0-9 /&()-]+?)(?:\.|,|\n|$)",
+    re.IGNORECASE,
+)
 
 # GovTech (English + Marathi labels)
-DISTRICT_RE = re.compile(r"(?:District|जिल्हा):\s*([^,\n\.]+)", re.IGNORECASE)
-TALUKA_RE = re.compile(r"(?:Taluka|तालुका):\s*([^,\n\.]+)", re.IGNORECASE)
-VILLAGE_RE = re.compile(r"(?:Village|गाव):\s*([^,\n\.]+)", re.IGNORECASE)
-SURVEY_RE = re.compile(r"(?:Survey|Gat|गट क्रमांक|सर्वे क्रमांक):\s*([^,\n\.]+)", re.IGNORECASE)
-MUTATION_RE = re.compile(r"(?:Mutation|Ferfar Ref|फेरफार क्रमांक):\s*([^,\n\.]+)", re.IGNORECASE)
-AREA_RE = re.compile(r"(?:Area|क्षेत्र):\s*([^,\n\.]+)", re.IGNORECASE)
-CHANGE_RE = re.compile(r"(?:Change|Proposed Change|बदल):\s*([^,\n\.]+)", re.IGNORECASE)
+DISTRICT_RE = re.compile(r"(?:District|जिल्हा)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+TALUKA_RE = re.compile(r"(?:Taluka|तालुका)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+VILLAGE_RE = re.compile(r"(?:Village|गाव)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+SURVEY_RE = re.compile(r"(?:Survey(?:\s+No\.?)?|Gat(?:\s+No\.?)?|गट क्रमांक|सर्वे क्रमांक)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+MUTATION_RE = re.compile(r"(?:Mutation(?:\s+Ref\.?)?|Ferfar Ref(?:\.?)?|फेरफार क्रमांक)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+AREA_RE = re.compile(r"(?:Area|क्षेत्र)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
+CHANGE_RE = re.compile(r"(?:Change|Proposed Change|बदल)\s*[:\-]\s*([^,\n\.।]+)", re.IGNORECASE)
 
 
 def extract_fields(
