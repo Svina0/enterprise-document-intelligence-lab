@@ -2,9 +2,10 @@
 
 An independent, modular **Proof of Value (PoV)** demonstrating governed, explainable document triage, structured field extraction, validation, human-in-the-loop review, and immutable audit logging across multiple domains (**Insurance** and **GovTech**).
 
-- **Live Browser POC (Sprint 1 — Static):** [https://svina0.github.io/enterprise-document-intelligence-lab/](https://svina0.github.io/enterprise-document-intelligence-lab/)
-- **Backend API (Sprint 2 — Local FastAPI):** `backend/app/main.py`
-- **Automated Tests:** `pytest` — **7 passed** (verified locally on synthetic data)
+- **Live Browser POC (Sprint 1 — Static):** https://svina0.github.io/enterprise-document-intelligence-lab/
+- **Local Live API Bridge (Sprint 3):** `api-demo.html` (connects to local FastAPI)
+- **Backend API (Sprints 2–3 — Local FastAPI):** `backend/app/main.py` (`v3.0.0`)
+- **Automated Tests:** `pytest` — **8 passed** (verified locally on synthetic data)
 
 > **Data & Governance Notice:** This repository uses **100% synthetic data** only. It contains no real customer, policyholder, or citizen land records, and no official government or insurer production rules.
 
@@ -37,6 +38,7 @@ Document Intake
 | `GET` | `/api/v1/categories?domain=insurance\|govtech` | Inspect versioned domain taxonomy |
 | `POST` | `/api/v1/documents/classify` | Classify a document |
 | `POST` | `/api/v1/documents/extract` | Extract structured fields |
+| `POST` | `/api/v1/documents/analyze` | AI-ready extraction adapter with explicit deterministic fallback |
 | `POST` | `/api/v1/documents/process` | Full end-to-end pipeline (persists to SQLite, routes review, writes audit event) |
 | `GET` | `/api/v1/reviews` | List all human review items |
 | `GET` | `/api/v1/reviews/{review_id}` | Inspect single review item |
@@ -69,15 +71,15 @@ python -m pytest -v
 python -m uvicorn app.main:app --reload
 ```
 
-Open **`[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`** for interactive Swagger UI.
+Open **`http://127.0.0.1:8000/docs`** for interactive Swagger UI, or open **`api-demo.html`** locally while FastAPI is running.
 
 ---
 
 ## Documentation (`docs/`)
 - `docs/discovery/problem-statement.md` & `stakeholder-map.md`
-- `docs/architecture/solution-overview.md`
+- `docs/architecture/solution-overview.md`, `sprint3-architecture.md`, & `api-contract.md`
 - `docs/testing/test-cases.md`
-- `docs/governance/risks-and-limitations.md`
+- `docs/governance/risks-and-limitations.md` & `business-rules.md`
 - `docs/consulting/executive-brief.md`
 
 ---
@@ -85,3 +87,4 @@ Open **`[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`** for interact
 ## Sprint Summary
 - **Sprint 1 (Complete):** Zero-dependency browser POC deployed on GitHub Pages + executive documentation pack.
 - **Sprint 2 (Complete):** Modular FastAPI backend, SQLite persistence, audit trail, 20-category insurance taxonomy, GovTech Maharashtra 7/12 & Ferfar adapter (Marathi Unicode), and 7 passing `pytest` integration tests.
+- **Sprint 3 (Complete):** AI-ready extraction adapter (`backend/app/services/ai_adapter.py`) with explicit deterministic fallback, `/api/v1/documents/analyze` endpoint, local live API bridge (`api-demo.html`), architecture/API/business-rules docs, and **8 passing** `pytest` tests.
