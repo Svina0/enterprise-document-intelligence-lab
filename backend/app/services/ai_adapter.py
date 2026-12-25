@@ -8,7 +8,7 @@ class AIExtractionResponse(BaseModel):
     proposed_category: str
     proposed_subtype: str
     extracted_fields: Dict[str, Any] = Field(default_factory=dict)
-    uncertainty_indicator: str  # calibrated qualitative label, never fabricated %
+    uncertainty_indicator: str
     evidence_references: List[str] = Field(default_factory=list)
     model_version: str
     result_source: str
@@ -29,10 +29,29 @@ class BaseAIAdapter(ABC):
 
 
 class UnavailableAIAdapter(BaseAIAdapter):
-    """Default adapter when no external LLM API key is configured."""
-
     def analyze(self, document_id: str, text: str, domain: str) -> Optional[AIExtractionResponse]:
         return None
+
+
+class GeminiAIAdapter(BaseAIAdapter):
+    def analyze(self, document_id: str, text: str, domain: str) -> Optional[AIExtractionResponse]:
+        result = analyze_with_gemini(text=text, domain=domain)
+        if not result:
+            return None
+        return AIExtractionResponse(
+            proposed_category=result["proposed_category"],
+            proposed_subtype=result["proposed_subtype"],
+            extracted_fields=result["extracted_fields"],
+            uncertainty_indicator=result["confidence_note"],
+            evidence_references=[f"Gemini structured extraction for {document_id}"],
+            model_version=result["model_version"],
+            result_source=result["result_source"],
+            review_recommendation=(
+                "Mandatory human review required (GovTech policy)."
+                if domain == "govtech"
+                else "Review required if validation issues or ambiguity exist."
+            ),
+        )
 
 
 def analyze_with_gemini(text: str, domain: str) -> Optional[dict]:
@@ -66,7 +85,8 @@ def analyze_with_gemini(text: str, domain: str) -> Optional[dict]:
 
 
 def get_ai_adapter(provider: str = "none") -> BaseAIAdapter:
-    # Future sprints can plug in local Ollama / Gemini / Claude adapters here
+    if provider == "gemini" or (provider == "auto" and os.getenv("GEMINI_API_KEY")):
+        return GeminiAIAdapter()
     return UnavailableAIAdapter()
 
 
@@ -77,7 +97,7 @@ def analyze_with_fallback(
     deterministic_category: str,
     deterministic_subtype: str,
     deterministic_fields: Dict[str, Any],
-    provider: str = "none",
+    provider: str = "auto",
 ) -> AIExtractionResponse:
     adapter = get_ai_adapter(provider)
     ai_result = adapter.analyze(document_id, text, domain)

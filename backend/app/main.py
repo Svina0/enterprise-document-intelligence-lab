@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import json
 from datetime import datetime, timezone
 
@@ -13,10 +14,18 @@ from app.services.extraction import extract_fields
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.validation import validate_document
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
     version="3.0.0",
     description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), AI-ready adapter with deterministic fallback.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -25,11 +34,6 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
 
 
 @app.get("/health")
