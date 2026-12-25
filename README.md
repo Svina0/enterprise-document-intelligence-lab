@@ -1,49 +1,87 @@
-# Enterprise Document Intelligence & Human Review Lab
+# Enterprise Document Intelligence & Human Review Engine
 
-> **Insurance Document Triage — Independent Proof of Value (v1.0)**
+An independent, modular **Proof of Value (PoV)** demonstrating governed, explainable document triage, structured field extraction, validation, human-in-the-loop review, and immutable audit logging across multiple domains (**Insurance** and **GovTech**).
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f766e?style=flat-square)](https://svina0.github.io/enterprise-document-intelligence-lab/)
-[![Status](https://img.shields.io/badge/Status-v1.0%20Rule--Based%20POC-1b3a5c?style=flat-square)](#limitations)
+- **Live Browser POC (Sprint 1 — Static):** [https://svina0.github.io/enterprise-document-intelligence-lab/](https://svina0.github.io/enterprise-document-intelligence-lab/)
+- **Backend API (Sprint 2 — Local FastAPI):** `backend/app/main.py`
+- **Automated Tests:** `pytest` — **7 passed** (verified locally on synthetic data)
 
-## 1. Executive Summary
-**Live Application:** https://svina0.github.io/enterprise-document-intelligence-lab/
-
-This repository is an independent, synthetic-data proof of value demonstrating how unstructured insurance intake documents can be triaged, validated for mandatory fields, and routed into a **human-in-the-loop review queue**—without automating claim approval or rejection decisions.
-
-It is designed as a clean, zero-dependency baseline for **AI Transformation, Solution Architecture, and Delivery Governance** discussions before introducing heavier infrastructure (FastAPI, OCR, or LLMs).
+> **Data & Governance Notice:** This repository uses **100% synthetic data** only. It contains no real customer, policyholder, or citizen land records, and no official government or insurer production rules.
 
 ---
 
-## 2. Business Problem (Hypothesis)
-High-volume insurance operations (Underwriting, Claims Intake, Managed Care) frequently receive heterogeneous documents (notices of loss, policy schedules, hospital/medical invoices, and illegible scans) with missing metadata. Manual triage creates bottlenecks, inconsistent routing, and rework.
+## Architecture (Dual-Domain Pipeline)
 
-*Note: This problem statement is treated as a discovery hypothesis until validated with domain stakeholders and real operational metrics.*
-
----
-
-## 3. What Is Implemented Today (v1.0)
-- **Zero-Dependency Browser App:** Runs locally or via GitHub Pages using pure HTML5, CSS3, and Vanilla JavaScript (no backend, CDNs, or paid APIs).
-- **Synthetic Dataset:** 15 fictional insurance records across Claim Documents, Policy Documents, Medical Bills, and Unknown items.
-- **Deterministic Classifier (Case-Insensitive):** Explicit precedence order:
-  1. `claim` → **Claim Document**
-  2. `policy` → **Policy Document**
-  3. `medical` or `hospital` → **Medical Bill**
-  4. Otherwise → **Unknown**
-- **Validation & Human Review Routing:**
-  - Claim Documents require both a claim reference (`CLM-###`) and a date (`YYYY-MM-DD` or `DD/MM/YYYY`). Missing fields flag **Human Review Required**.
-  - Unknown documents are always flagged for **Human Review Required**.
-  - Never automatically approves or rejects any claim.
-- **Interactive Dashboard:** Executive KPI cards, manual classification workspace, duplicate-ID validation, category/status filters, safe DOM rendering (XSS-safe `textContent`), dataset reset, and **CSV export**.
-
----
-
-## 4. Architecture
-
-### Current Architecture (v1.0 — Implemented)
 ```text
-Browser UI (HTML5 / CSS3 / Vanilla JS)
-  └── Synthetic Dataset (15 in-memory records)
-        └── Rule-Based Classifier (explicit keyword precedence)
-              └── Validation Engine (regex field checks)
-                    └── Human Review Queue & KPI Dashboard
-                          └── CSV Export
+Document Intake
+   -> Classification (deterministic rule baseline, AI-ready interface)
+      -> Structured Field Extraction (English + Marathi Unicode)
+         -> Business Rule Validation (versioned JSON config)
+            -> Human Review Queue (mandatory for exceptions & GovTech)
+               -> Immutable Audit Trail (SQLite)
+```
+
+### Supported Domains
+| Domain | Config File | Rule Version | Scope |
+|---|---|---|---|
+| **Insurance** | `backend/app/config/insurance_taxonomy_v1.json` | `ins-v2.0.0` | 20 proposed categories (`CAT-01` to `CAT-20`), New Business & Claims triage |
+| **GovTech (Maharashtra)** | `backend/app/config/govtech_taxonomy_v1.json` | `gov-mh-v1.0.0` | 7/12 Extract, Ferfar / Mutation Application, Sale Deed, Correction Request (Marathi Unicode supported; **never auto-modifies official records**) |
+
+---
+
+## API Endpoints (`backend/app/main.py`)
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Health check and active version |
+| `GET` | `/api/v1/categories?domain=insurance\|govtech` | Inspect versioned domain taxonomy |
+| `POST` | `/api/v1/documents/classify` | Classify a document |
+| `POST` | `/api/v1/documents/extract` | Extract structured fields |
+| `POST` | `/api/v1/documents/process` | Full end-to-end pipeline (persists to SQLite, routes review, writes audit event) |
+| `GET` | `/api/v1/reviews` | List all human review items |
+| `GET` | `/api/v1/reviews/{review_id}` | Inspect single review item |
+| `POST` | `/api/v1/reviews/{review_id}/decision` | Submit reviewer decision (guards against duplicate final decisions) |
+| `GET` | `/api/v1/audit/{document_id}` | Retrieve immutable audit trail |
+
+---
+
+## Run Locally
+
+### Linux / GitHub Codespaces
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest -v
+python -m uvicorn app.main:app --reload
+```
+
+### Windows Command Prompt
+```cmd
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest -v
+python -m uvicorn app.main:app --reload
+```
+
+Open **`[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`** for interactive Swagger UI.
+
+---
+
+## Documentation (`docs/`)
+- `docs/discovery/problem-statement.md` & `stakeholder-map.md`
+- `docs/architecture/solution-overview.md`
+- `docs/testing/test-cases.md`
+- `docs/governance/risks-and-limitations.md`
+- `docs/consulting/executive-brief.md`
+
+---
+
+## Sprint Summary
+- **Sprint 1 (Complete):** Zero-dependency browser POC deployed on GitHub Pages + executive documentation pack.
+- **Sprint 2 (Complete):** Modular FastAPI backend, SQLite persistence, audit trail, 20-category insurance taxonomy, GovTech Maharashtra 7/12 & Ferfar adapter (Marathi Unicode), and 7 passing `pytest` integration tests.
