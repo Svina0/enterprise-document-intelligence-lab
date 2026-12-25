@@ -127,3 +127,19 @@ def test_govtech_marathi_ferfar_extraction():
     assert body["extraction"]["extracted_fields"]["mutation_ref"] == "FER-908"
     assert body["validation"]["review_required"] is True
     assert body["review_id"] is not None
+
+
+def test_analyze_ai_ready_fallback():
+    r = client.post(
+        "/api/v1/documents/analyze",
+        json={
+            "document_id": "AI-T01",
+            "domain": "insurance",
+            "text": "First Notice of Loss claim CLM-8888 reported on 2026-12-25.",
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["proposed_category"] == "Claim Form"
+    assert body["result_source"] == "deterministic_rule_baseline_fallback"
+    assert body["model_version"] == "none_deterministic_fallback"

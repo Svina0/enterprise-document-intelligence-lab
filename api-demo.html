@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Local API Mode — Enterprise Document Intelligence</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem auto; max-width: 920px; padding: 0 1rem; color: #1e293b; background: #f8fafc; }
+    .banner { background: #eff6ff; border-left: 4px solid #2563eb; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.92rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    label { display: block; font-weight: 600; margin-top: 0.75rem; margin-bottom: 0.25rem; }
+    input, select, textarea { width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit; }
+    button { margin-top: 1rem; padding: 0.6rem 1.2rem; background: #0f172a; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #334155; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    a { color: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1>Live Local FastAPI Bridge (Sprint 3)</h1>
+  <div class="banner">
+    <strong>Local Demo Mode:</strong> Connects to <code>http://127.0.0.1:8000</code> (start FastAPI locally first).
+    For the static GitHub Pages demo, return to <a href="index.html">index.html</a>.
+    Synthetic data only — never enter confidential or real personal records.
+  </div>
+
+  <div class="card">
+    <h2>Process Document via FastAPI</h2>
+    <label for="apiBase">API Base URL</label>
+    <input id="apiBase" value="http://127.0.0.1:8000" />
+
+    <label for="docId">Document ID</label>
+    <input id="docId" value="LIVE-UI-001" />
+
+    <label for="domain">Domain</label>
+    <select id="domain">
+      <option value="insurance">Insurance (20 categories — ins-v2.0.0)</option>
+      <option value="govtech">GovTech Maharashtra 7/12 &amp; Ferfar (gov-mh-v1.0.0)</option>
+    </select>
+
+    <label for="docText">Document Text (English or Marathi Unicode)</label>
+    <textarea id="docText" rows="4">First Notice of Loss claim CLM-5001 reported on 2026-12-25.</textarea>
+
+    <button id="processBtn">Run /api/v1/documents/process</button>
+    <button id="analyzeBtn" style="background:#2563eb;">Run /api/v1/documents/analyze (AI-Ready)</button>
+  </div>
+
+  <div class="card">
+    <h2>API Response</h2>
+    <pre id="output">Click a button above to call your local FastAPI backend.</pre>
+  </div>
+
+  <script>
+    async function callApi(endpoint) {
+      const base = document.getElementById("apiBase").value.replace(/\/$/, "");
+      const payload = {
+        document_id: document.getElementById("docId").value.trim(),
+        domain: document.getElementById("domain").value,
+        text: document.getElementById("docText").value.trim()
+      };
+      const out = document.getElementById("output");
+      out.textContent = "Calling " + base + endpoint + " ...";
+      try {
+        const res = await fetch(base + endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        out.textContent = "HTTP " + res.status + "\n" + JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = "Connection failed. Is FastAPI running at " + base + "?\n" + err;
+      }
+    }
+    document.getElementById("processBtn").addEventListener("click", () => callApi("/api/v1/documents/process"));
+    document.getElementById("analyzeBtn").addEventListener("click", () => callApi("/api/v1/documents/analyze"));
+  </script>
+</body>
+</html>

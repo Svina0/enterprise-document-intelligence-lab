@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_connection, init_db
 from app.models import DocumentInput, ProcessResponse, ReviewDecisionRequest
+from app.services.ai_adapter import analyze_with_fallback
 from app.services.audit import get_audit_history, record_audit_event
 from app.services.classification import classify_document, load_taxonomy
 from app.services.extraction import extract_fields
@@ -14,8 +15,8 @@ from app.services.validation import validate_document
 
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
-    version="2.0.0-increment1",
-    description="Local synthetic-data prototype. Rule-based baseline with human-in-the-loop review.",
+    version="3.0.0",
+    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), AI-ready adapter with deterministic fallback.",
 )
 
 app.add_middleware(
@@ -59,6 +60,25 @@ def api_extract(doc: DocumentInput):
         return extract_fields(doc.document_id, doc.text, cls.document_type, cls.rule_version, doc.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/documents/analyze")
+def api_analyze(doc: DocumentInput):
+    """AI-ready endpoint that falls back cleanly to deterministic baseline when no LLM is configured."""
+    try:
+        cls = classify_document(doc.document_id, doc.text, doc.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    ext = extract_fields(doc.document_id, doc.text, cls.document_type, cls.rule_version, doc.domain)
+    return analyze_with_fallback(
+        document_id=doc.document_id,
+        text=doc.text,
+        domain=doc.domain,
+        deterministic_category=cls.document_type,
+        deterministic_subtype=cls.document_subtype,
+        deterministic_fields=ext.extracted_fields,
+    )
 
 
 @app.post("/api/v1/documents/process", response_model=ProcessResponse)
