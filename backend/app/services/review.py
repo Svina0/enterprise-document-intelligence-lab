@@ -47,7 +47,7 @@ def submit_decision(
     reviewer_id: str,
     reason: str,
     proposed_corrections: Optional[Dict[str, Any]],
-    rule_version: str = "ins-v1.0.0",
+    rule_version: Optional[str] = None,
 ) -> Dict[str, Any]:
     with get_connection() as conn:
         row = conn.execute("SELECT * FROM reviews WHERE review_id = ?", (review_id,)).fetchone()
@@ -55,6 +55,15 @@ def submit_decision(
             raise KeyError(f"Review '{review_id}' not found.")
         if row["status"] in FINAL_DECISIONS:
             raise ValueError(f"Review '{review_id}' already finalized as '{row['status']}'.")
+
+        # AUDIT-001 fix: preserve the parent document's actual domain rule_version
+        resolved_rule_version = rule_version
+        if not resolved_rule_version:
+            doc_row = conn.execute(
+                "SELECT rule_version FROM documents WHERE document_id = ?",
+                (row["document_id"],),
+            ).fetchone()
+            resolved_rule_version = doc_row["rule_version"] if doc_row else "unknown"
 
         now = datetime.now(timezone.utc).isoformat()
         corrected_json = (
@@ -84,7 +93,7 @@ def submit_decision(
             "original_values": json.loads(row["original_values_json"]),
             "proposed_corrections": proposed_corrections,
         },
-        rule_version=rule_version,
+        rule_version=resolved_rule_version,
     )
     updated = get_review(review_id)
     updated["audit_event_id"] = audit_id
