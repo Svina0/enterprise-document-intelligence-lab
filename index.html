@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Document Intelligence &amp; Human Review</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div>
+        <h1>Enterprise Document Intelligence &amp; Human Review</h1>
+        <p class="subtitle">Insurance Document Triage &mdash; Independent Proof of Value</p>
+      </div>
+      <div class="badge-pov">v1.0 &bull; Rule-Based POC</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Responsible AI Disclaimer -->
+    <section class="disclaimer-banner" role="alert">
+      <strong>Responsible AI Disclaimer:</strong>
+      This is a synthetic-data, rule-based demonstration. It is not yet an AI model.
+      No real insurance decisions are automated. Do not enter confidential, personal, or client data.
+    </section>
+
+    <!-- A. Executive KPI Cards -->
+    <section class="kpi-grid" aria-label="Executive KPI Summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Documents</span>
+        <span class="kpi-value" id="kpiTotal">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Claim Documents</span>
+        <span class="kpi-value" id="kpiClaims">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Policy Documents</span>
+        <span class="kpi-value" id="kpiPolicies">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Medical Bills</span>
+        <span class="kpi-value" id="kpiMedical">0</span>
+      </div>
+      <div class="kpi-card kpi-alert">
+        <span class="kpi-label">Human Review Required</span>
+        <span class="kpi-value" id="kpiReview">0</span>
+      </div>
+    </section>
+
+    <!-- B. Document Classification Workspace -->
+    <section class="panel" aria-labelledby="workspaceHeading">
+      <h2 id="workspaceHeading">Document Classification Workspace</h2>
+      <p class="panel-note">
+        Precedence order (case-insensitive): <code>claim</code> &rarr; Claim Document,
+        <code>policy</code> &rarr; Policy Document, <code>medical</code> or <code>hospital</code> &rarr; Medical Bill,
+        else &rarr; Unknown. Claim documents require both a claim reference (e.g., <code>CLM-1042</code>) and a date
+        (e.g., <code>2026-10-15</code> or <code>15/10/2026</code>).
+      </p>
+
+      <form id="classifyForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="docIdInput">Document ID</label>
+            <input type="text" id="docIdInput" placeholder="e.g., DOC-016" maxlength="30" required />
+          </div>
+          <div class="form-group">
+            <label for="docNameInput">Document Name (Optional)</label>
+            <input type="text" id="docNameInput" placeholder="e.g., Motor Claim Intake Note" maxlength="80" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="docTextInput">Synthetic Document Text</label>
+          <textarea id="docTextInput" rows="3" placeholder="Enter synthetic text containing keywords like claim, policy, medical, hospital, reference ID, and date..." required></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="classifyBtn" class="btn btn-primary">Classify &amp; Add to Queue</button>
+          <button type="button" id="clearFormBtn" class="btn btn-secondary">Clear Input</button>
+        </div>
+      </form>
+
+      <div id="formFeedback" class="feedback" role="status" aria-live="polite"></div>
+
+      <div id="latestResult" class="result-card hidden" aria-live="polite">
+        <h3>Latest Classification Output</h3>
+        <div class="result-grid">
+          <div><strong>Document ID:</strong> <span id="resDocId"></span></div>
+          <div><strong>Category:</strong> <span id="resCategory"></span></div>
+          <div><strong>Validation:</strong> <span id="resValidation"></span></div>
+          <div><strong>Review Status:</strong> <span id="resStatus"></span></div>
+          <div class="result-full"><strong>Review Reason:</strong> <span id="resReason"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. Reviewer Workspace & D. Review Queue -->
+    <section class="panel" aria-labelledby="queueHeading">
+      <div class="panel-header">
+        <h2 id="queueHeading">Human Review Queue</h2>
+        <div class="queue-actions">
+          <button type="button" id="exportCsvBtn" class="btn btn-success">Export CSV</button>
+          <button type="button" id="resetDatasetBtn" class="btn btn-danger">Reset Dataset</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="form-group">
+          <label for="categoryFilter">Category Filter</label>
+          <select id="categoryFilter">
+            <option value="ALL">All Categories</option>
+            <option value="Claim Document">Claim Document</option>
+            <option value="Policy Document">Policy Document</option>
+            <option value="Medical Bill">Medical Bill</option>
+            <option value="Unknown">Unknown</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="reviewFilter">Review-Status Filter</label>
+          <select id="reviewFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="Human Review Required">Human Review Required</option>
+            <option value="Cleared">Cleared</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="reviewTable">
+          <thead>
+            <tr>
+              <th>Document ID</th>
+              <th>Document Name</th>
+              <th>Category</th>
+              <th>Validation Status</th>
+              <th>Review Reason</th>
+              <th>Human Review Indicator</th>
+            </tr>
+          </thead>
+          <tbody id="reviewTableBody"></tbody>
+        </table>
+      </div>
+
+      <p id="emptyState" class="empty-state hidden">
+        No documents match the selected filters. Adjust filters or reset the dataset.
+      </p>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      Enterprise Document Intelligence Lab &bull; Independent Synthetic Proof of Value &bull; Local Browser Execution Only
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
