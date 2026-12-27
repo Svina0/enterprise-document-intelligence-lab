@@ -19,3 +19,17 @@ flowchart LR
     VAL -->|Review Required| REV[Human Review Queue]
     REV -->|Decision| DB
 ```
+## Sprint 5 — Grounded RAG & Retrieval Governance Architecture
+```mermaid
+flowchart LR
+    DOC[Incoming Document / OCR Text] --> INJ[OWASP LLM01 Prompt-Injection Scanner]
+    DOC --> PII[PII Redaction Boundary]
+    PII --> RET[Hybrid Retriever: BM25 + Word/Char-3gram TF-IDF]
+    KB[(Synthetic KB v1: Insurance + GovTech)] --> ACL[Domain & Access-Level ACL Filter]
+    ACL -->|standard only| RET
+    RET --> TOOL[Read-Only Tool Gateway: lookup_domain_rules]
+    TOOL --> VER[Citation & Groundedness Verifier]
+    INJ -->|Injection Detected| HITL[Mandatory Human Review Gate]
+    VER -->|Low Groundedness or GovTech| HITL
+    VER --> AUD[(SQLite Audit: GROUNDED_ANALYSIS_COMPLETED)]
+```

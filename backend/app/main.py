@@ -7,7 +7,13 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_connection, init_db
-from app.models import DocumentInput, ProcessResponse, ReviewDecisionRequest
+from app.models import (
+    DocumentInput,
+    GroundedAnalyzeRequest,
+    ProcessResponse,
+    RAGRetrieveRequest,
+    ReviewDecisionRequest,
+)
 from app.services.ai_adapter import analyze_with_fallback
 from app.services.audit import get_audit_history, record_audit_event
 from app.services.classification import classify_document, load_taxonomy
@@ -17,6 +23,7 @@ from app.services.ingestion import (
     UploadTooLargeError,
     extract_document_from_upload,
 )
+from app.services.rag import analyze_document_grounded, retrieve_hybrid
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.validation import validate_document
 
@@ -31,8 +38,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
-    version="4.2.0",
-    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened local OCR, deterministic rules, human review, and audit logging.",
+    version="5.0.0",
+    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG with citations, human review, and audit logging.",
     lifespan=lifespan,
 )
 
@@ -173,6 +180,47 @@ def api_analyze(doc: DocumentInput):
     )
 
 
+@app.post("/api/v1/rag/retrieve")
+def api_rag_retrieve(req: RAGRetrieveRequest):
+    try:
+        return retrieve_hybrid(query=req.query, domain=req.domain, top_k=req.top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/v1/documents/analyze-grounded")
+def api_analyze_grounded(req: GroundedAnalyzeRequest):
+    init_db()
+    try:
+        result = analyze_document_grounded(
+            document_id=req.document_id,
+            text=req.text,
+            domain=req.domain,
+            top_k=req.top_k,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    audit_id = record_audit_event(
+        document_id=req.document_id,
+        event_type="GROUNDED_ANALYSIS_COMPLETED",
+        actor="rag_pipeline_v1",
+        payload={
+            "document_type": result["classification"]["document_type"],
+            "cited_chunks": [c["chunk_id"] for c in result["grounded_guidance"]],
+            "groundedness_score": result["verification"]["groundedness_score"],
+            "citation_accuracy": result["verification"]["citation_accuracy"],
+            "prompt_injection_detected": result["security_controls"]["prompt_injection"]["detected"],
+            "pii_redacted_types": result["security_controls"]["pii_redacted_types"],
+            "review_required": result["validation"]["review_required"],
+        },
+        rule_version=result["rule_version"],
+        model_version=result["model_version"],
+    )
+    result["audit_event_id"] = audit_id
+    return result
+
+
 @app.post("/api/v1/documents/process", response_model=ProcessResponse)
 def api_process(doc: DocumentInput):
     return _process_document(doc)
@@ -190,7 +238,6 @@ async def api_upload(
             detail=f"Unsupported domain '{domain}'. Available: {sorted(ALLOWED_DOMAINS)}",
         )
 
-    # Bounded chunked read prevents memory DoS before file decoding or OCR
     chunks = []
     total = 0
     while True:

@@ -9,3 +9,13 @@
 ## ADR-002: Fail-Closed Upload Hardening & Magic-Byte Provenance Logging
 - **Status:** Accepted (Sprint 4 Increment 2)
 - **Decision:** Enforce 10 MB streaming cap (`413`), allowlisted magic-byte checks (`PDF`/`JPEG`/`PNG`/`WEBP`/`TXT`), 20 MP Pillow pixel cap, 15s OCR timeout, fail-closed `mar` language-pack check, and log `file_sha256` + `extension_mismatch` in `audit_events`.
+## ADR-003: Offline Hybrid Retrieval (BM25 + Word/Char-3gram TF-IDF) Over Heavyweight Vector DB
+- **Status:** Accepted (Sprint 5)
+- **Context:** Sprint 5 requires reproducible local retrieval across English Insurance and Marathi GovTech policy clauses with strict ACL isolation and zero cloud cost.
+- **Options Considered:**
+  1. Dense embeddings + Chroma/FAISS (>1 GB local dependencies, non-deterministic downloads).
+  2. Pure lexical keyword matching (misses Marathi morphological variants).
+  3. Pure-Python hybrid BM25 + sublinear word & char-3gram TF-IDF cosine reranking with pre-scoring domain/ACL filtering.
+- **Decision:** Option 3 for local synthetic lab baseline.
+- **Measured Evidence:** `1.0` Recall@1, `1.0` Recall@3, `1.0` MRR, `0` ACL leaks, `7.18 ms` mean latency, `$0.00` cost across 10 dual-domain synthetic cases.
+- **Reconsideration Criteria:** Migrate to AlloyDB/pgvector + multilingual dense embeddings + cross-encoder reranker when corpus exceeds ~10,000 chunks or requires semantic paraphrase retrieval across long policy booklets.

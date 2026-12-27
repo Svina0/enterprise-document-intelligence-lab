@@ -73,3 +73,16 @@ class ReviewDecisionRequest(BaseModel):
     reviewer_id: str = Field(default="demo_reviewer_local", min_length=1, max_length=64)
     reason: str = Field(..., min_length=3, max_length=500)
     proposed_corrections: Optional[Dict[str, Any]] = None
+
+
+class RAGRetrieveRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=2000)
+    domain: DomainType = "insurance"
+    top_k: int = Field(default=3, ge=1, le=10)
+
+
+class GroundedAnalyzeRequest(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    domain: DomainType = "insurance"
+    text: str = Field(..., min_length=1)
+    top_k: int = Field(default=3, ge=1, le=5)

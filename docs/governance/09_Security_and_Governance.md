@@ -9,3 +9,12 @@
 | SEC-CORS-01 | `"null"` origin bypass | Removed `"null"` from CORS `allow_origins` | Code audit (`main.py`) | Needs OIDC/RBAC + TLS |
 | GOV-AUD-01 | Missing upload provenance | `file_sha256`, `extraction_method`, `ocr_psm`, `ocr_latency_ms` logged | `test_upload_txt_logs_provenance_in_audit` | SQLite lacks WORM/hash chain |
 | GOV-HITL-01 | Unsupervised land record edits | Mandatory `review_required=True` on all `govtech` docs | `test_govtech_marathi_ferfar_extraction` | Reviewer identity self-asserted |
+## Sprint 5 — RAG, Prompt-Injection & Read-Only Tool Controls
+
+| Control ID | Threat / Risk | Implemented Control | Verification Test | Residual Gap |
+|---|---|---|---|---|
+| SEC-RAG-01 | Cross-domain or restricted SOP data leakage | Pre-scoring filter enforces exact `domain` and `access_level="standard"` | `test_rag_strict_cross_domain_acl_isolation`, `test_rag_blocks_restricted_sop_chunks_by_default` | Needs authenticated RBAC token claims for privileged roles |
+| SEC-RAG-02 | OWASP LLM01 prompt injection forcing auto-approval | Pattern scanner flags injection and forces `review_required=True` + `SECURITY_ALERT` | `test_prompt_injection_forces_human_review` | Regex patterns should be paired with semantic classifier in prod |
+| SEC-RAG-03 | PII leakage to downstream retrieval/LLM calls | Pre-retrieval redaction of Email, Aadhaar-like, PAN-like, Indian phone patterns | `test_pii_redaction_masks_sensitive_tokens` | Add NER-based person/address redaction before external LLM APIs |
+| SEC-RAG-04 | Hallucinated citations or ungrounded claims | Post-generation verifier checks `chunk_id` existence and lexical overlap | `test_citation_verifier_catches_hallucinated_chunk_id` | Upgrade to NLI entailment verifier when live LLM synthesis is enabled |
+| SEC-TOOL-01 | Unauthorized write/mutating tool invocation | Explicit read-only allowlist (`lookup_domain_rules`, `lookup_kb_chunk`) | `test_readonly_tool_gateway_blocks_write_tools` | Expand to MCP schema + step/timeout budgets in Sprint 6 |

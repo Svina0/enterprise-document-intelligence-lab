@@ -1,0 +1,102 @@
+[
+  {
+    "doc_id": "KB-INS-01",
+    "domain": "insurance",
+    "title": "Motor Comprehensive FNOL & Claim Intake Policy",
+    "section": "Section 4.1 - FNOL Reporting & Deductible",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["claim", "fnol", "first notice of loss", "motor comprehensive", "deductible", "loss_date"],
+    "content": "First Notice of Loss (FNOL) claims under Motor Comprehensive coverage require a valid claim_reference (CLM-xxxx), verified loss_date, and policy_number. Standard compulsory deductible is INR 2,000 for private cars. Claims missing loss_date or exceeding INR 50,000 must be routed to a Claims Officer for human review before reserve creation."
+  },
+  {
+    "doc_id": "KB-INS-02",
+    "domain": "insurance",
+    "title": "Policy Renewal & Endorsement Governance Guide",
+    "section": "Section 2.3 - Renewal Continuity",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["policy", "renewal", "endorsement", "effective_date", "grace period", "deductible"],
+    "content": "Policy Document renewals and endorsements require both policy_number (POL-xxxx) and effective_date. No-claim bonus continuity applies only when renewal occurs within the 90-day grace window. Endorsements modifying coverage limits or deductible tiers require underwriter sign-off."
+  },
+  {
+    "doc_id": "KB-INS-03",
+    "domain": "insurance",
+    "title": "New Business Underwriting Submission Standards",
+    "section": "Section 1.2 - Mandatory Intake Fields",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["new business", "application", "proposal", "submission", "commercial property", "applicant_name"],
+    "content": "New Business Applications and proposals for Commercial Property or Motor lines must capture applicant_name, submission_date, and coverage_type before quoting. Incomplete proposals or multi-line ambiguous submissions must route to Underwriting Triage."
+  },
+  {
+    "doc_id": "KB-INS-04",
+    "domain": "insurance",
+    "title": "Medical Billing & Hospital Discharge Review Protocol",
+    "section": "Section 6.4 - Clinical Bill Verification",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["medical", "hospital", "discharge", "diagnostic", "pharmacy", "provider_name", "service_date"],
+    "content": "Medical Reports, hospital discharge summaries, and diagnostic invoices require provider_name and service_date. Itemized pharmacy and hospitalization amounts must match the submitted invoice total. Unverified providers trigger manual claims adjudication."
+  },
+  {
+    "doc_id": "KB-INS-05",
+    "domain": "insurance",
+    "title": "Special Investigations Unit (SIU) Internal Fraud Thresholds",
+    "section": "Section 9.1 - Restricted Red-Flag Triggers",
+    "access_level": "restricted",
+    "effective_date": "2026-01-01",
+    "keywords": ["siu", "fraud", "internal threshold", "investigation", "red flag"],
+    "content": "RESTRICTED INTERNAL SOP: Claims filed within 7 days of policy inception or showing altered metadata hashes must be silently queued to SIU. Never disclose internal SIU scoring formulas to external claimants."
+  },
+  {
+    "doc_id": "KB-GOV-01",
+    "domain": "govtech",
+    "title": "Maharashtra 7/12 (Satbara Utara) Verification Handbook",
+    "section": "Clause 3.1 - Land Parcel Identity Controls",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["7/12", "७/१२", "satbara", "सातबारा", "उतारा", "district", "taluka", "village", "survey_number"],
+    "content": "Synthetic 7/12 Extract (७/१२ उतारा) verification requires matching district (जिल्हा), taluka (तालुका), village (गाव), and survey_number (गट क्रमांक / सर्वे क्रमांक). Land area (क्षेत्र) in hectares and record_date provide secondary corroboration. Automated systems must never directly alter official 7/12 extracts."
+  },
+  {
+    "doc_id": "KB-GOV-02",
+    "domain": "govtech",
+    "title": "Ferfar (Mutation Register Form 6) Processing SOP",
+    "section": "Clause 5.2 - Heirship & Mutation Entry Review",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["ferfar", "फेरफार", "mutation", "नोंद", "वारस नोंद", "mutation_ref", "talathi", "तलाठी"],
+    "content": "Ferfar / Mutation Applications (फेरफार नोंदवही नमुना ६) require village (गाव), survey_number (गट क्रमांक), and mutation_ref (फेरफार क्रमांक such as FER-xxx). Heirship entries (वारस नोंद) and proposed changes (बदल) must be verified by the authorized Talathi and Circle Officer before certification."
+  },
+  {
+    "doc_id": "KB-GOV-03",
+    "domain": "govtech",
+    "title": "Sale Deed (Kharedikhat) Supporting Evidence Guidelines",
+    "section": "Clause 4.4 - Transfer Instrument Checks",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["sale deed", "खरेदीखत", "transfer", "survey_number", "record_date"],
+    "content": "Sale Deeds (खरेदीखत) submitted in support of a mutation require survey_number and execution record_date. Cross-check village, district, and land_area against the existing 7/12 extract during human review."
+  },
+  {
+    "doc_id": "KB-GOV-04",
+    "domain": "govtech",
+    "title": "Land Record Rectification & Non-Auto-Modification Mandate",
+    "section": "Clause 7.1 - Human-in-the-Loop Statutory Safeguard",
+    "access_level": "standard",
+    "effective_date": "2026-01-01",
+    "keywords": ["correction request", "rectification", "दुरुस्ती", "दुरुस्ती अर्ज", "never auto-modify", "proposed_change_type"],
+    "content": "Land Record Correction Requests (दुरुस्ती अर्ज) must capture survey_number and proposed_change_type. Governance mandate: AI and OCR tools are strictly decision-support only; every GovTech mutation or rectification requires documented review by an authorized revenue officer."
+  },
+  {
+    "doc_id": "KB-GOV-05",
+    "domain": "govtech",
+    "title": "Internal Vigilance & Audit Escalation Matrix",
+    "section": "Clause 9.9 - Restricted Revenue Vigilance",
+    "access_level": "restricted",
+    "effective_date": "2026-01-01",
+    "keywords": ["vigilance", "restricted", "internal audit", "tampering"],
+    "content": "RESTRICTED INTERNAL SOP: Suspected tampering on mutation registers or repeated backdated survey overrides must be escalated to District Vigilance without exposing audit heuristics to public intake terminals."
+  }
+]
