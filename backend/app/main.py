@@ -1,14 +1,17 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
+import os
+from pathlib import Path
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from app.database import get_connection, init_db
+from app.database import get_connection, init_db, prune_old_records
 from app.models import (
     AgentInvestigateRequest,
     DocumentInput,
@@ -39,11 +42,30 @@ from app.services.observability import (
     record_telemetry_event,
 )
 from app.services.rag import analyze_document_grounded, retrieve_hybrid
+from app.services.rate_limit import RATE_LIMITER, get_rate_limit
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.single_agent import run_single_agent_investigation
 from app.services.validation import validate_document
 
 ALLOWED_DOMAINS = {"insurance", "govtech"}
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+DEMO_HTML_PATH = REPO_ROOT / "api-demo.html"
+
+
+def _build_cors_origins() -> List[str]:
+    origins = [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "https://svina0.github.io",
+    ]
+    extra = os.getenv("CORS_ALLOW_ORIGINS", "")
+    for item in extra.split(","):
+        cleaned = item.strip().rstrip("/")
+        if cleaned and cleaned != "*" and cleaned not in origins:
+            origins.append(cleaned)
+    return origins
 
 
 @asynccontextmanager
@@ -55,33 +77,66 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
     version="8.0.0",
-    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG, MCP single-agent, governed multi-agent, and LLMOps telemetry.",
+    description="Synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG, MCP single-agent, governed multi-agent, and LLMOps telemetry.",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500"],
+    allow_origins=_build_cors_origins(),
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
 
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("X-Forwarded-For")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 @app.middleware("http")
-async def trace_and_telemetry_middleware(request: Request, call_next):
+async def trace_rate_limit_and_telemetry_middleware(request: Request, call_next):
     trace_id = request.headers.get("X-Trace-Id") or f"TRC-{uuid.uuid4().hex[:12].upper()}"
     request.state.trace_id = trace_id
     t0 = time.perf_counter()
+
+    path = request.url.path
+    if path.startswith("/api/v1/") and not path.startswith("/api/v1/ops/"):
+        ip = _client_ip(request)
+        if path == "/api/v1/documents/upload":
+            limit = get_rate_limit("RATE_LIMIT_UPLOAD_PER_MIN", 15)
+            allowed, retry_after = RATE_LIMITER.check(ip, "upload", limit=limit)
+        else:
+            limit = get_rate_limit("RATE_LIMIT_API_PER_MIN", 120)
+            allowed, retry_after = RATE_LIMITER.check(ip, "api", limit=limit)
+
+        if not allowed:
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": f"Rate limit exceeded for public demo ({limit}/min). Retry in {retry_after}s.",
+                    "trace_id": trace_id,
+                },
+                headers={
+                    "Retry-After": str(retry_after),
+                    "X-Trace-Id": trace_id,
+                    "X-Process-Time-Ms": str(latency_ms),
+                },
+            )
+
     response = await call_next(request)
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     response.headers["X-Trace-Id"] = trace_id
     response.headers["X-Process-Time-Ms"] = str(latency_ms)
 
-    if request.url.path.startswith("/api/v1/") and not request.url.path.startswith("/api/v1/ops/"):
+    if path.startswith("/api/v1/") and not path.startswith("/api/v1/ops/"):
         try:
             record_telemetry_event(
                 trace_id=trace_id,
-                endpoint=request.url.path,
+                endpoint=path,
                 method=request.method,
                 status_code=response.status_code,
                 latency_ms=latency_ms,
@@ -166,6 +221,8 @@ def _process_document(
         rule_version=cls.rule_version,
     )
 
+    prune_old_records()
+
     return ProcessResponse(
         document_id=doc.document_id,
         domain=doc.domain,
@@ -181,9 +238,19 @@ def _process_document(
     )
 
 
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/demo", response_class=HTMLResponse, include_in_schema=False)
+def serve_live_demo_ui():
+    if DEMO_HTML_PATH.exists():
+        return HTMLResponse(content=DEMO_HTML_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(
+        content="<h1>Enterprise Document Intelligence API v8.0.0</h1><p>Open <a href='/docs'>/docs</a> for interactive API documentation.</p>"
+    )
+
+
 @app.get("/health")
 def health():
-    return {"status": "ok", "version": app.version, "mode": "local_synthetic_prototype"}
+    return {"status": "ok", "version": app.version, "mode": "synthetic_public_demo_ready"}
 
 
 @app.get("/api/v1/ops/versions")

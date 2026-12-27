@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from pathlib import Path
 
@@ -75,6 +76,53 @@ def init_db() -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def prune_old_records(max_docs: int | None = None, max_events: int = 1000) -> int:
+    """
+    Keep public demo SQLite storage bounded by pruning oldest documents (FK-safe)
+    and oldest audit/telemetry rows beyond configured caps.
+    """
+    if max_docs is None:
+        raw = os.getenv("MAX_DEMO_DOCUMENTS", "200")
+        try:
+            max_docs = max(1, int(raw))
+        except ValueError:
+            max_docs = 200
+
+    init_db()
+    conn = get_connection()
+    pruned = 0
+    try:
+        old_rows = conn.execute(
+            "SELECT document_id FROM documents ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+            (max_docs,),
+        ).fetchall()
+        old_ids = [r["document_id"] for r in old_rows]
+        if old_ids:
+            placeholders = ",".join("?" for _ in old_ids)
+            conn.execute(f"DELETE FROM reviews WHERE document_id IN ({placeholders})", old_ids)
+            conn.execute(f"DELETE FROM documents WHERE document_id IN ({placeholders})", old_ids)
+            pruned = len(old_ids)
+
+        conn.execute(
+            """
+            DELETE FROM audit_events
+            WHERE rowid NOT IN (SELECT rowid FROM audit_events ORDER BY created_at DESC LIMIT ?)
+            """,
+            (max_events,),
+        )
+        conn.execute(
+            """
+            DELETE FROM telemetry_events
+            WHERE rowid NOT IN (SELECT rowid FROM telemetry_events ORDER BY created_at DESC LIMIT ?)
+            """,
+            (max_events,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return pruned
 
 
 def clear_all_tables() -> None:
