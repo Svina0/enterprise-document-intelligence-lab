@@ -29,3 +29,13 @@
 - **Decision:** Option 3 for deterministic governance and clean portability to Google ADK / MCP Toolbox.
 - **Measured Evidence:** `37/37` tests pass (`3.79s`); `1.0` task success, `1.0` tool correctness, `1.0` unsafe-action block rate, `1.0` transient failure recovery, `7.99 ms` mean latency, `$0.00` cost.
 - **Reconsideration Criteria:** Promote to out-of-process MCP Server (stdio/Streamable HTTP) with OAuth2/mTLS when integrating external enterprise systems (CRM, Policy Admin, Revenue APIs).
+## ADR-005: Conditional Multi-Agent Adoption Based on 3-Way Empirical Comparison
+- **Status:** Accepted (Sprint 7)
+- **Context:** Multi-agent orchestration adds handoff overhead, coordination failure modes, and debugging complexity; it must be justified empirically rather than adopted by default.
+- **Options Considered:**
+  1. Deterministic rules only (`1.08 ms`).
+  2. Controlled Single-Agent + MCP (`8.82 ms`, `0` handoffs).
+  3. Supervisor + 3 Specialists with PII-isolated handoff envelopes (`9.17 ms`, `3` handoffs).
+- **Decision:** Keep **Controlled Single-Agent + MCP** as the default governed AI workflow; deploy **Multi-Agent** only when strict cross-agent PII isolation or independent compliance/risk sign-off boundaries are required.
+- **Measured Evidence:** On 6 dual-domain + adversarial cases (`docs/testing/sprint7_3way_eval_report.json`), Deterministic scored `66.7%` routing (`0%` attack catch); Single-Agent scored `100%` routing & attack catch (`8.82 ms`); Multi-Agent matched accuracy (`9.17 ms`) and achieved `100%` cross-agent PII isolation (`policy_agent_received_raw_text=False`) with verified specialist failure containment (`failed_agent` attribution).
+- **Reconsideration Criteria:** Re-benchmark token cost and latency deltas if live LLM reasoning calls are attached to each specialist hop (where 3 hops multiply LLM latency and token cost ~3x).

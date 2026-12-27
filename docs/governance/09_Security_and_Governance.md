@@ -27,3 +27,11 @@
 | SEC-AGT-02 | Runaway agent loops or hanging tools | Hard `max_steps` budget + wall-clock `timeout_seconds` stop conditions | `test_single_agent_enforces_max_steps_stop_budget`, `test_single_agent_enforces_wall_clock_timeout` | Add per-user token/cost quotas when live LLM calls are active |
 | SEC-AGT-03 | Unhandled tool outages | Bounded 1x transient retry + graceful degradation to human review | `test_single_agent_recovers_from_transient_tool_failure`, `test_single_agent_degrades_gracefully_on_persistent_tool_failure` | Add circuit breaker across requests for external dependencies |
 | GOV-AGT-01 | High-value or ambiguous auto-clearance | Mandatory Human Approval Gate for `amount > INR 50,000`, ambiguity, or GovTech | `test_single_agent_enforces_high_value_human_approval_gate`, `test_single_agent_routes_ambiguous_multi_category_claim_to_human_approval` | Requires authenticated approver workflow & SLA escalation |
+## Sprint 7 — Multi-Agent Isolation, Accountability & Containment Controls
+
+| Control ID | Threat / Risk | Implemented Control | Verification Test | Residual Gap |
+|---|---|---|---|---|
+| SEC-MA-01 | Cross-agent PII leakage to retrieval/policy specialist | Supervisor constructs scoped envelope stripping raw text & PII (`EMAIL`, `AADHAAR_LIKE`, `PAN_LIKE`, `PHONE_IN`) | `test_multi_agent_prevents_cross_agent_pii_leakage_to_policy_specialist` | Needs signed service-to-service tokens in distributed runtime |
+| SEC-MA-02 | Runaway agent-to-agent handoff loops | Hard `max_handoffs` coordinator budget (`STOP_MAX_HANDOFFS_EXCEEDED`) | `test_multi_agent_enforces_max_handoffs_coordination_cap` | Add global token/cost cap when live LLM hops are enabled |
+| SEC-MA-03 | Silent error propagation across specialists | Supervisor catches specialist failure, logs exact `failed_agent`, halts cleanly to Human Approval Gate | `test_multi_agent_contains_specialist_failure_with_accountability` | Needs dead-letter queue + ops alert paging in production |
+| GOV-MA-01 | Unjustified architectural complexity | Empirical 3-way comparison endpoint (`POST /api/v1/workflows/compare`) & benchmark harness | `test_workflows_compare_returns_all_three_architectures` | Re-run benchmark whenever live LLM providers or new domains are added |

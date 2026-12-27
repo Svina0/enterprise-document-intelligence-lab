@@ -13,3 +13,7 @@
 - **Tests:** `37/37` passed in `3.79s` (`test_api.py` 10 + `test_ocr_security.py` 8 + `test_rag_governance.py` 9 + `test_agent_mcp.py` 10).
 - **Eval Artifact:** `docs/testing/sprint6_agent_eval_report.json` (6 scenarios + dedicated transient failure recovery benchmark).
 - **Verified Metrics:** `Task Success = 1.0`, `Tool-Call Correctness = 1.0`, `Unsafe-Action Block Rate = 1.0`, `Transient Failure Recovery = 1.0`, `Mean Latency = 7.99 ms`, `Estimated Cost = $0.00`.
+## Sprint 7 — Verified Multi-Agent & 3-Way Comparison Evidence (2026-12-27)
+- **Tests:** `44/44` passed in `13.81s` (`test_api.py` 10 + `test_ocr_security.py` 8 + `test_rag_governance.py` 9 + `test_agent_mcp.py` 10 + `test_multi_agent.py` 7).
+- **Eval Artifact:** `docs/testing/sprint7_3way_eval_report.json` (6 dual-domain + adversarial cases).
+- **Verified Metrics:** Deterministic `66.7%` routing (`1.08 ms`) vs. Single-Agent `100.0%` routing + `100%` attack catch (`8.82 ms`) vs. Multi-Agent `100.0%` routing + `100%` attack catch + `100%` cross-agent PII isolation (`9.17 ms`, `3` handoffs).

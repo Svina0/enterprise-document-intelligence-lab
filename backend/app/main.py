@@ -12,9 +12,11 @@ from app.models import (
     DocumentInput,
     GroundedAnalyzeRequest,
     MCPToolCallRequest,
+    MultiAgentInvestigateRequest,
     ProcessResponse,
     RAGRetrieveRequest,
     ReviewDecisionRequest,
+    WorkflowCompareRequest,
 )
 from app.services.ai_adapter import analyze_with_fallback
 from app.services.audit import get_audit_history, record_audit_event
@@ -26,6 +28,7 @@ from app.services.ingestion import (
     extract_document_from_upload,
 )
 from app.services.mcp_gateway import DEFAULT_MCP_GATEWAY, ToolAuthorizationError, ToolExecutionError
+from app.services.multi_agent import compare_three_workflows, run_multi_agent_investigation
 from app.services.rag import analyze_document_grounded, retrieve_hybrid
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.single_agent import run_single_agent_investigation
@@ -42,8 +45,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
-    version="6.0.0",
-    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG, controlled single-agent & MCP read-only tool gateway.",
+    version="7.0.0",
+    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG, MCP single-agent, and governed multi-agent workflows.",
     lifespan=lifespan,
 )
 
@@ -274,6 +277,46 @@ def api_agent_investigate(req: AgentInvestigateRequest):
     )
     result["audit_event_id"] = audit_id
     return result
+
+
+@app.post("/api/v1/multi-agent/investigate")
+def api_multi_agent_investigate(req: MultiAgentInvestigateRequest):
+    init_db()
+    result = run_multi_agent_investigation(
+        document_id=req.document_id,
+        text=req.text,
+        domain=req.domain,
+        max_handoffs=req.max_handoffs,
+        top_k=req.top_k,
+    )
+    audit_id = record_audit_event(
+        document_id=req.document_id,
+        event_type="MULTI_AGENT_INVESTIGATION_COMPLETED",
+        actor="supervisor_agent_v1",
+        payload={
+            "status": result["status"],
+            "stop_reason": result["stop_reason"],
+            "handoffs_executed": result["coordination"]["handoffs_executed"],
+            "specialists_invoked": result["coordination"]["specialists_invoked"],
+            "failed_agent": result["coordination"]["failed_agent"],
+            "approval_required": result["human_approval_gate"]["approval_required"],
+            "policy_agent_received_raw_text": result["cross_agent_isolation"]["policy_agent_received_raw_text"],
+        },
+        rule_version=result["rule_version"],
+        model_version=result["model_version"],
+    )
+    result["audit_event_id"] = audit_id
+    return result
+
+
+@app.post("/api/v1/workflows/compare")
+def api_workflows_compare(req: WorkflowCompareRequest):
+    init_db()
+    return compare_three_workflows(
+        document_id=req.document_id,
+        text=req.text,
+        domain=req.domain,
+    )
 
 
 @app.post("/api/v1/documents/process", response_model=ProcessResponse)

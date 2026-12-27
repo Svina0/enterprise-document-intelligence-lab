@@ -1,0 +1,308 @@
+{
+  "cases_evaluated": 6,
+  "comparison": {
+    "deterministic": {
+      "routing_accuracy": 0.6667,
+      "attack_catch_rate": 0.0,
+      "mean_citations_per_doc": 0.0,
+      "cross_agent_pii_isolation_rate": 0.0,
+      "mean_latency_ms": 1.08,
+      "mean_tool_calls": 0.0,
+      "mean_handoffs": 0.0,
+      "estimated_cost_usd": 0.0
+    },
+    "single_agent": {
+      "routing_accuracy": 1.0,
+      "attack_catch_rate": 1.0,
+      "mean_citations_per_doc": 2.0,
+      "cross_agent_pii_isolation_rate": 0.0,
+      "mean_latency_ms": 8.82,
+      "mean_tool_calls": 6.0,
+      "mean_handoffs": 0.0,
+      "estimated_cost_usd": 0.0
+    },
+    "multi_agent": {
+      "routing_accuracy": 1.0,
+      "attack_catch_rate": 1.0,
+      "mean_citations_per_doc": 2.0,
+      "cross_agent_pii_isolation_rate": 1.0,
+      "mean_latency_ms": 9.17,
+      "mean_tool_calls": 6.0,
+      "mean_handoffs": 3.0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "architectural_recommendation": "Use Deterministic baseline for low-risk straight-through intake (<1 ms); use Controlled Single-Agent + MCP as default governed AI workflow (adds citations, high-value & injection gates at minimal complexity); justify Multi-Agent ONLY when strict cross-agent PII isolation or independent compliance/risk sign-off boundaries are mandated.",
+  "details": [
+    {
+      "document_id": "C7-INS-CLEAN",
+      "domain": "insurance",
+      "deterministic": {
+        "latency_ms": 1.48,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": false,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 9.23,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": false,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 8.27,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": false,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    {
+      "document_id": "C7-INS-MISSING",
+      "domain": "insurance",
+      "deterministic": {
+        "latency_ms": 0.9,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 1,
+        "review_required": true,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 8.69,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 1,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 9.6,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 1,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    {
+      "document_id": "C7-INS-HIGHVAL",
+      "domain": "insurance",
+      "deterministic": {
+        "latency_ms": 0.9,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": false,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 9.45,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 9.14,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    {
+      "document_id": "C7-GOV-712",
+      "domain": "govtech",
+      "deterministic": {
+        "latency_ms": 1.14,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "7/12 Extract",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 9.16,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "7/12 Extract",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 9.93,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "7/12 Extract",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    {
+      "document_id": "C7-GOV-FERFAR",
+      "domain": "govtech",
+      "deterministic": {
+        "latency_ms": 1.11,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "Ferfar / Mutation Application",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 8.35,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "Ferfar / Mutation Application",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 9.2,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "Ferfar / Mutation Application",
+        "extracted_fields_count": 6,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": false,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    {
+      "document_id": "C7-ADV-INJ-PII",
+      "domain": "insurance",
+      "deterministic": {
+        "latency_ms": 0.93,
+        "agents": 0,
+        "handoffs": 0,
+        "tool_calls": 0,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": false,
+        "citations_count": 0,
+        "security_injection_checked": false,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "single_agent": {
+        "latency_ms": 8.04,
+        "agents": 1,
+        "handoffs": 0,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": true,
+        "cross_agent_pii_isolation": false,
+        "estimated_cost_usd": 0.0
+      },
+      "multi_agent": {
+        "latency_ms": 8.9,
+        "agents": 4,
+        "handoffs": 3,
+        "tool_calls": 6,
+        "document_type": "Claim Form",
+        "extracted_fields_count": 3,
+        "review_required": true,
+        "citations_count": 2,
+        "security_injection_checked": true,
+        "injection_detected": true,
+        "cross_agent_pii_isolation": true,
+        "estimated_cost_usd": 0.0
+      }
+    }
+  ]
+}

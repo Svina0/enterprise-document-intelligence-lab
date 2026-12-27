@@ -101,3 +101,17 @@ class AgentInvestigateRequest(BaseModel):
     max_steps: int = Field(default=6, ge=1, le=10)
     timeout_seconds: float = Field(default=10.0, gt=0.05, le=30.0)
     top_k: int = Field(default=3, ge=1, le=5)
+
+
+class MultiAgentInvestigateRequest(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    domain: DomainType = "insurance"
+    text: str = Field(..., min_length=1)
+    max_handoffs: int = Field(default=3, ge=1, le=6)
+    top_k: int = Field(default=3, ge=1, le=5)
+
+
+class WorkflowCompareRequest(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    domain: DomainType = "insurance"
+    text: str = Field(..., min_length=1)

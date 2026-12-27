@@ -52,3 +52,16 @@ sequenceDiagram
     Agent->>Audit: Record AGENT_INVESTIGATION_COMPLETED + full tool_call_trace
     Agent-->>Client: Findings + Human Approval Gate (Escalated or Ready)
 ```
+## Sprint 7 — Multi-Agent Supervisor-Specialist Architecture & Isolation Boundary
+```mermaid
+flowchart TB
+    REQ[POST /api/v1/multi-agent/investigate] --> SUP[Supervisor Agent: max_handoffs cap + Error Containment]
+    SUP -->|Hop 1: Full intake envelope| S1[IntakeSpecialist: dup + classify + extract]
+    S1 --> SUP
+    SUP -->|Hop 2: PII-stripped redacted_query ONLY| S2[PolicySpecialist: rules + ACL RAG + citations]
+    S2 --> SUP
+    SUP -->|Hop 3: Findings + verification| S3[GovernanceRiskSpecialist: validate + injection + unsafe-action gate]
+    S3 --> SUP
+    SUP --> AUD[(SQLite Audit: MULTI_AGENT_INVESTIGATION_COMPLETED)]
+    SUP --> HITL[Human Approval Gate]
+```
