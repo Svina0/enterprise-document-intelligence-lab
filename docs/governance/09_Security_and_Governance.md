@@ -35,3 +35,25 @@
 | SEC-MA-02 | Runaway agent-to-agent handoff loops | Hard `max_handoffs` coordinator budget (`STOP_MAX_HANDOFFS_EXCEEDED`) | `test_multi_agent_enforces_max_handoffs_coordination_cap` | Add global token/cost cap when live LLM hops are enabled |
 | SEC-MA-03 | Silent error propagation across specialists | Supervisor catches specialist failure, logs exact `failed_agent`, halts cleanly to Human Approval Gate | `test_multi_agent_contains_specialist_failure_with_accountability` | Needs dead-letter queue + ops alert paging in production |
 | GOV-MA-01 | Unjustified architectural complexity | Empirical 3-way comparison endpoint (`POST /api/v1/workflows/compare`) & benchmark harness | `test_workflows_compare_returns_all_three_architectures` | Re-run benchmark whenever live LLM providers or new domains are added |
+## Sprint 8 — LLMOps Governance, Incident Response & Honest Production-Readiness Gap Assessment
+
+| Control ID | Area | Implemented Control (Verified) | Verification | Production Blocker? |
+|---|---|---|---|---|
+| OPS-01 | Trace Correlation | `X-Trace-Id` middleware injected into HTTP responses, `telemetry_events`, and `audit_events` | `test_trace_id_header_propagates_to_response_and_audit` | Export to centralized SIEM/OTel in prod |
+| OPS-02 | Model & Prompt Versioning | `prompt_registry_v1.json` + `/api/v1/ops/versions` manifest | `test_ops_versions_exposes_taxonomies_and_prompt_registry` | Sign config releases in CI/CD |
+| OPS-03 | Cost & Drift Governance | `DAILY_COST_CAP_USD` budget status + `/api/v1/ops/drift` thresholds (`OK`/`WARNING`/`DRIFT_ALERT`) | `test_ops_metrics_flags_cost_cap_exceeded`, `test_ops_drift_returns_insufficient_data_then_drift_alert` | Wire alerts to PagerDuty/Slack |
+| OPS-04 | Release Regression Gate | `run_regression_gate.py` + `.github/workflows/ci_regression_gate.yml` (15 hard gates) | `sprint8_regression_gate_report.json` (`15/15 PASS`) | Add SAST/SCA dependency scanning |
+| OPS-05 | Container Hardening | Non-root `appuser`, pinned `eng+mar` Tesseract, `HEALTHCHECK`, localhost-bound compose port | `Dockerfile`, `docker-compose.yml` | Add image signing & vulnerability scan |
+
+### Incident Response Runbook (Synthetic Pilot)
+1. **Prompt-Injection / Unsafe-Action Spike (`prompt_injection_alerts` / `unsafe_tool_blocks` rising):** Filter `audit_events` by `trace_id`, verify `BLOCKED_BY_MCP_GATEWAY`, keep human review gate forced, and update `INJECTION_PATTERNS` + regression test before re-running `run_regression_gate.py`.
+2. **OCR / Extraction Drift (`DRIFT_ALERT` on `/api/v1/ops/drift`):** Inspect `unclassified_rate` and `empty_extraction_rate`, check `TESSDATA_PREFIX` (`eng` + `mar`) and `extension_mismatch` flags, run `eval_ocr_sprint4.py` on failing layout samples, and route affected docs to human triage.
+3. **Cost-Cap Breach (`budget_status == "EXCEEDED"`):** Disable optional `GEMINI_API_KEY` (forces instant fallback to `$0.00` deterministic pipeline) and investigate offending `trace_id` volume in `telemetry_events`.
+
+### Production-Readiness Verdict: **NOT PRODUCTION READY (`production_ready: False`)**
+Mandatory enterprise controls required before ingesting real customer or citizen records:
+1. **AUTH-01:** Enterprise OIDC/OAuth2 authentication & RBAC (reviewer identities are currently self-asserted).
+2. **NET-01:** TLS termination, WAF, and per-tenant API gateway rate limiting.
+3. **DATA-01:** Managed PostgreSQL/AlloyDB with encryption at rest, PITR backups, and WORM/hash-chained audit storage.
+4. **SEC-AV-01:** Antivirus / Content Disarm & Reconstruction (CDR) scanning for external uploads.
+5. **PRIV-01:** Legal DPDP Act / sector DPIA sign-off and automated data retention/deletion schedules.

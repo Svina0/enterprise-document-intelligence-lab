@@ -65,3 +65,16 @@ flowchart TB
     SUP --> AUD[(SQLite Audit: MULTI_AGENT_INVESTIGATION_COMPLETED)]
     SUP --> HITL[Human Approval Gate]
 ```
+## Sprint 8 — Deployment, LLMOps Telemetry & CI/CD Regression Gate Architecture
+```mermaid
+flowchart LR
+    DEV[Developer Commit / PR] --> GH[GitHub Actions: ci_regression_gate.yml]
+    GH --> GATE[run_regression_gate.py: 50 pytest + S5/S6/S7 Eval Thresholds]
+    GATE -->|15/15 PASS| IMG[Docker Container: python:3.12-slim + Tesseract eng+mar]
+    subgraph RUNTIME[Local / Pilot Container Runtime - Non-Root appuser]
+        MW[HTTP Middleware: X-Trace-Id + Latency Telemetry] --> API[FastAPI v8.0.0 Endpoints]
+        API --> REG[Versioned Taxonomies + prompt_registry_v1.json]
+        API --> OPS[/api/v1/ops: versions, metrics, drift, readiness/]
+        API --> DB[(SQLite: documents, reviews, audit_events, telemetry_events)]
+    end
+```

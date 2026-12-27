@@ -39,3 +39,13 @@
 - **Decision:** Keep **Controlled Single-Agent + MCP** as the default governed AI workflow; deploy **Multi-Agent** only when strict cross-agent PII isolation or independent compliance/risk sign-off boundaries are required.
 - **Measured Evidence:** On 6 dual-domain + adversarial cases (`docs/testing/sprint7_3way_eval_report.json`), Deterministic scored `66.7%` routing (`0%` attack catch); Single-Agent scored `100%` routing & attack catch (`8.82 ms`); Multi-Agent matched accuracy (`9.17 ms`) and achieved `100%` cross-agent PII isolation (`policy_agent_received_raw_text=False`) with verified specialist failure containment (`failed_agent` attribution).
 - **Reconsideration Criteria:** Re-benchmark token cost and latency deltas if live LLM reasoning calls are attached to each specialist hop (where 3 hops multiply LLM latency and token cost ~3x).
+## ADR-006: Lightweight SQLite Telemetry, Versioned Prompt Manifest & Unified CI Regression Gate
+- **Status:** Accepted (Sprint 8)
+- **Context:** Pilot readiness requires request trace correlation, prompt/model versioning, latency/cost/drift visibility, and automated release gates without requiring heavy external APM infrastructure locally.
+- **Options Considered:**
+  1. Manual ad-hoc pytest execution without evaluation thresholds or telemetry.
+  2. Self-hosted OpenTelemetry Collector + Prometheus + Grafana stack locally.
+  3. Built-in `X-Trace-Id` middleware + SQLite `telemetry_events` + JSON prompt registry + single-command `run_regression_gate.py` enforced via GitHub Actions.
+- **Decision:** Option 3 for zero-friction reproducibility and clean future migration to OpenTelemetry + managed Postgres/AlloyDB in pilot deployment.
+- **Measured Evidence:** `50/50` tests pass; `15/15` automated gates pass (`docs/testing/sprint8_regression_gate_report.json`); deterministic SQLite handle closing eliminates Windows file-lock races.
+- **Reconsideration Criteria:** Export traces/metrics via OpenTelemetry SDK (`OTLP`) to Cloud Trace / Datadog / Prometheus before multi-instance pilot rollout.

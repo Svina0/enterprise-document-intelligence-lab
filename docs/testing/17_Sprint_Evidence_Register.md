@@ -17,3 +17,8 @@
 - **Tests:** `44/44` passed in `13.81s` (`test_api.py` 10 + `test_ocr_security.py` 8 + `test_rag_governance.py` 9 + `test_agent_mcp.py` 10 + `test_multi_agent.py` 7).
 - **Eval Artifact:** `docs/testing/sprint7_3way_eval_report.json` (6 dual-domain + adversarial cases).
 - **Verified Metrics:** Deterministic `66.7%` routing (`1.08 ms`) vs. Single-Agent `100.0%` routing + `100%` attack catch (`8.82 ms`) vs. Multi-Agent `100.0%` routing + `100%` attack catch + `100%` cross-agent PII isolation (`9.17 ms`, `3` handoffs).
+## Sprint 8 — Verified LLMOps & Regression Gate Evidence (2026-12-27)
+- **Tests:** `50/50` passed in `54.27s` across 6 test modules.
+- **Unified CI Regression Gate (`docs/testing/sprint8_regression_gate_report.json`):** `ALL_GATES_PASSED (15/15)` covering `pytest`, Sprint 5 RAG/security thresholds, Sprint 6 single-agent/MCP thresholds, and Sprint 7 multi-agent PII isolation thresholds.
+- **Deployment Artifacts:** `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, `.github/workflows/ci_regression_gate.yml`.
+- **Production Readiness Classification:** `LOCAL_SYNTHETIC_PILOT_PROTOTYPE` (`production_ready: False`; 5 enterprise blockers documented in `09_Security_and_Governance.md`).

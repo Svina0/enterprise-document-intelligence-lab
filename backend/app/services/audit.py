@@ -16,25 +16,40 @@ def record_audit_event(
 ) -> str:
     event_id = f"AUD-{uuid.uuid4().hex[:10].upper()}"
     now = datetime.now(timezone.utc).isoformat()
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         conn.execute(
             """
             INSERT INTO audit_events
             (audit_event_id, document_id, event_type, actor, payload_json, rule_version, model_version, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (event_id, document_id, event_type, actor, json.dumps(payload), rule_version, model_version, now),
+            (
+                event_id,
+                document_id,
+                event_type,
+                actor,
+                json.dumps(payload, ensure_ascii=False),
+                rule_version,
+                model_version,
+                now,
+            ),
         )
         conn.commit()
+    finally:
+        conn.close()
     return event_id
 
 
 def get_audit_history(document_id: str) -> List[Dict[str, Any]]:
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         rows = conn.execute(
             "SELECT * FROM audit_events WHERE document_id = ? ORDER BY created_at ASC",
             (document_id,),
         ).fetchall()
+    finally:
+        conn.close()
     return [
         {
             "audit_event_id": r["audit_event_id"],

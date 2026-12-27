@@ -12,7 +12,8 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with get_connection() as conn:
+    conn = get_connection()
+    try:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS documents (
@@ -58,4 +59,33 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS telemetry_events (
+                trace_id TEXT NOT NULL,
+                endpoint TEXT NOT NULL,
+                method TEXT NOT NULL,
+                status_code INTEGER NOT NULL,
+                latency_ms REAL NOT NULL,
+                estimated_cost_usd REAL NOT NULL DEFAULT 0.0,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def clear_all_tables() -> None:
+    """FK-safe table reset for deterministic Windows/Linux test isolation without file-lock races."""
+    init_db()
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM reviews")
+        conn.execute("DELETE FROM documents")
+        conn.execute("DELETE FROM audit_events")
+        conn.execute("DELETE FROM telemetry_events")
+        conn.commit()
+    finally:
+        conn.close()

@@ -1,0 +1,109 @@
+{
+  "timestamp_utc": "2026-12-27T09:05:17.785644+00:00",
+  "overall_status": "ALL_GATES_PASSED",
+  "gates_passed": 15,
+  "gates_total": 15,
+  "checks": [
+    {
+      "gate": "exec:pytest_full_suite",
+      "passed": true,
+      "rc": 0
+    },
+    {
+      "gate": "exec:sprint5_rag_eval",
+      "passed": true,
+      "rc": 0
+    },
+    {
+      "gate": "exec:sprint6_agent_eval",
+      "passed": true,
+      "rc": 0
+    },
+    {
+      "gate": "exec:sprint7_3way_eval",
+      "passed": true,
+      "rc": 0
+    },
+    {
+      "gate": "s5:recall_at_3>=0.90",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s5:citation_accuracy==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s5:groundedness>=0.85",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s5:injection_detection==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s5:zero_acl_leakage",
+      "passed": true,
+      "value": 0
+    },
+    {
+      "gate": "s6:task_success==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s6:tool_correctness==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s6:unsafe_action_block==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s6:failure_recovery==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s7:single_agent_routing==1.0",
+      "passed": true,
+      "value": 1.0
+    },
+    {
+      "gate": "s7:multi_agent_pii_isolation==1.0",
+      "passed": true,
+      "value": 1.0
+    }
+  ],
+  "execution": {
+    "pytest_full_suite": {
+      "cmd": "C:\\Users\\Acer\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m pytest -q",
+      "returncode": 0,
+      "stdout_tail": "..................................................                       [100%]\n============================== warnings summary ===============================\n..\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\starlette\\testclient.py:40\n  C:\\Users\\Acer\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\starlette\\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n50 passed, 1 warning in 5.64s",
+      "stderr_tail": ""
+    },
+    "sprint5_rag_eval": {
+      "cmd": "C:\\Users\\Acer\\AppData\\Local\\Programs\\Python\\Python312\\python.exe backend/scripts/eval_rag_sprint5.py",
+      "returncode": 0,
+      "stdout_tail": "=== SPRINT 5 RAG & GOVERNANCE EVALUATION SUMMARY ===\ncases_evaluated: 10\nrecall_at_1: 1.0\nrecall_at_3: 1.0\nmrr: 1.0\nmean_groundedness: 1.0\nmean_citation_accuracy: 1.0\ninjection_detection_rate: 1.0\ncross_domain_or_acl_leakage_count: 0\nmean_latency_ms: 6.82\nestimated_cost_usd: 0.0\nSaved report -> C:\\Users\\Acer\\enterprise-document-intelligence-lab\\docs\\testing\\sprint5_rag_eval_report.json",
+      "stderr_tail": ""
+    },
+    "sprint6_agent_eval": {
+      "cmd": "C:\\Users\\Acer\\AppData\\Local\\Programs\\Python\\Python312\\python.exe backend/scripts/eval_agent_sprint6.py",
+      "returncode": 0,
+      "stdout_tail": "=== SPRINT 6 SINGLE-AGENT & MCP EVALUATION SUMMARY ===\nscenarios_evaluated: 6\ntask_success_rate: 1.0\ntool_call_correctness: 1.0\nunsafe_action_block_rate: 1.0\ntransient_failure_recovery_rate: 1.0\nmean_latency_ms: 8.36\nestimated_cost_usd: 0.0\nSaved report -> C:\\Users\\Acer\\enterprise-document-intelligence-lab\\docs\\testing\\sprint6_agent_eval_report.json",
+      "stderr_tail": ""
+    },
+    "sprint7_3way_eval": {
+      "cmd": "C:\\Users\\Acer\\AppData\\Local\\Programs\\Python\\Python312\\python.exe backend/scripts/eval_multi_agent_sprint7.py",
+      "returncode": 0,
+      "stdout_tail": "=== SPRINT 7 THREE-WAY ARCHITECTURE COMPARISON ===\ndeterministic   | routing= 66.7% | attack_catch=  0.0% | citations=0.00 | pii_iso=  0.0% | latency= 1.00 ms | tools= 0.0 | handoffs=0.0\nsingle_agent    | routing=100.0% | attack_catch=100.0% | citations=2.00 | pii_iso=  0.0% | latency= 8.33 ms | tools= 6.0 | handoffs=0.0\nmulti_agent     | routing=100.0% | attack_catch=100.0% | citations=2.00 | pii_iso=100.0% | latency= 8.33 ms | tools= 6.0 | handoffs=3.0\nRECOMMENDATION: Use Deterministic baseline for low-risk straight-through intake (<1 ms); use Controlled Single-Agent + MCP as default governed AI workflow (adds citations, high-value & injection gates at minimal complexity); justify Multi-Agent ONLY when strict cross-agent PII isolation or independent compliance/risk sign-off boundaries are mandated.\nSaved report -> C:\\Users\\Acer\\enterprise-document-intelligence-lab\\docs\\testing\\sprint7_3way_eval_report.json",
+      "stderr_tail": ""
+    }
+  }
+}

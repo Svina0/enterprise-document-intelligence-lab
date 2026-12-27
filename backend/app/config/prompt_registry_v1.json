@@ -1,0 +1,23 @@
+{
+  "registry_version": "prompts-v1.0.0",
+  "updated_at": "2026-12-27",
+  "governance_policy": "All prompt and rule changes require regression-gate verification (run_regression_gate.py) before release.",
+  "prompts": {
+    "insurance_triage": {
+      "prompt_version": "ins-prompt-v1.0.0",
+      "domain": "insurance",
+      "default_model": "none_deterministic_fallback",
+      "optional_llm_env": "GEMINI_MODEL",
+      "system_instruction": "You are a document triage assistant for the insurance domain. Extract only facts explicitly present in the text. Never invent missing values or override human review gates.",
+      "guardrails": ["owasp_llm01_injection_scan", "pii_redaction", "readonly_mcp_tools_only"]
+    },
+    "govtech_marathi_triage": {
+      "prompt_version": "gov-mh-prompt-v1.0.0",
+      "domain": "govtech",
+      "default_model": "none_deterministic_fallback",
+      "optional_llm_env": "GEMINI_MODEL",
+      "system_instruction": "You are a decision-support assistant for synthetic Maharashtra 7/12 and Ferfar documents. Preserve Devanagari terms accurately. Never recommend automated modification of official land records.",
+      "guardrails": ["mandatory_human_officer_review", "owasp_llm01_injection_scan", "readonly_mcp_tools_only"]
+    }
+  }
+}
