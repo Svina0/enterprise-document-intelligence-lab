@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
-import json
 from datetime import datetime, timezone
+import json
+from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,9 +12,15 @@ from app.services.ai_adapter import analyze_with_fallback
 from app.services.audit import get_audit_history, record_audit_event
 from app.services.classification import classify_document, load_taxonomy
 from app.services.extraction import extract_fields
-from app.services.ingestion import extract_text_from_upload
+from app.services.ingestion import (
+    MAX_UPLOAD_BYTES,
+    UploadTooLargeError,
+    extract_document_from_upload,
+)
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
 from app.services.validation import validate_document
+
+ALLOWED_DOMAINS = {"insurance", "govtech"}
 
 
 @asynccontextmanager
@@ -24,17 +31,97 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
-    version="3.0.0",
-    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), AI-ready adapter with deterministic fallback.",
+    version="4.2.0",
+    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened local OCR, deterministic rules, human review, and audit logging.",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500", "null"],
+    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500"],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+def _process_document(
+    doc: DocumentInput,
+    ingestion_metadata: Optional[Dict[str, Any]] = None,
+) -> ProcessResponse:
+    init_db()
+    with get_connection() as conn:
+        existing = conn.execute(
+            "SELECT document_id FROM documents WHERE document_id = ?",
+            (doc.document_id,),
+        ).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail=f"Duplicate document_id '{doc.document_id}'.")
+
+    try:
+        cls = classify_document(doc.document_id, doc.text, doc.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    ext = extract_fields(doc.document_id, doc.text, cls.document_type, cls.rule_version, doc.domain)
+    val = validate_document(cls.document_type, ext.extracted_fields, cls.ambiguous, doc.domain)
+
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO documents
+            (document_id, domain, raw_text, document_type, extracted_json, validation_json, rule_version, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                doc.document_id,
+                doc.domain,
+                doc.text,
+                cls.document_type,
+                json.dumps(ext.extracted_fields, ensure_ascii=False),
+                json.dumps(val.model_dump(), ensure_ascii=False),
+                cls.rule_version,
+                now,
+            ),
+        )
+        conn.commit()
+
+    review_id = None
+    review_status = None
+    if val.review_required:
+        review_id = create_review_item(doc.document_id, val.review_reasons, ext.extracted_fields)
+        review_status = "Pending Review"
+
+    audit_payload: Dict[str, Any] = {
+        "category_id": cls.category_id,
+        "document_type": cls.document_type,
+        "validation_passed": val.passed,
+        "review_id": review_id,
+    }
+    if ingestion_metadata:
+        audit_payload["ingestion"] = ingestion_metadata
+
+    audit_id = record_audit_event(
+        document_id=doc.document_id,
+        event_type="DOCUMENT_PROCESSED",
+        actor="system_pipeline",
+        payload=audit_payload,
+        rule_version=cls.rule_version,
+    )
+
+    return ProcessResponse(
+        document_id=doc.document_id,
+        domain=doc.domain,
+        rule_version=cls.rule_version,
+        processing_status="processed",
+        classification=cls,
+        extraction=ext,
+        validation=val,
+        review_id=review_id,
+        review_status=review_status,
+        audit_event_id=audit_id,
+        ingestion_metadata=ingestion_metadata,
+    )
 
 
 @app.get("/health")
@@ -88,75 +175,7 @@ def api_analyze(doc: DocumentInput):
 
 @app.post("/api/v1/documents/process", response_model=ProcessResponse)
 def api_process(doc: DocumentInput):
-    init_db()
-    with get_connection() as conn:
-        existing = conn.execute(
-            "SELECT document_id FROM documents WHERE document_id = ?",
-            (doc.document_id,),
-        ).fetchone()
-        if existing:
-            raise HTTPException(status_code=409, detail=f"Duplicate document_id '{doc.document_id}'.")
-
-    try:
-        cls = classify_document(doc.document_id, doc.text, doc.domain)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
-    ext = extract_fields(doc.document_id, doc.text, cls.document_type, cls.rule_version, doc.domain)
-    val = validate_document(cls.document_type, ext.extracted_fields, cls.ambiguous, doc.domain)
-
-    now = datetime.now(timezone.utc).isoformat()
-    with get_connection() as conn:
-        conn.execute(
-            """
-            INSERT INTO documents
-            (document_id, domain, raw_text, document_type, extracted_json, validation_json, rule_version, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                doc.document_id,
-                doc.domain,
-                doc.text,
-                cls.document_type,
-                json.dumps(ext.extracted_fields),
-                json.dumps(val.model_dump()),
-                cls.rule_version,
-                now,
-            ),
-        )
-        conn.commit()
-
-    review_id = None
-    review_status = None
-    if val.review_required:
-        review_id = create_review_item(doc.document_id, val.review_reasons, ext.extracted_fields)
-        review_status = "Pending Review"
-
-    audit_id = record_audit_event(
-        document_id=doc.document_id,
-        event_type="DOCUMENT_PROCESSED",
-        actor="system_pipeline",
-        payload={
-            "category_id": cls.category_id,
-            "document_type": cls.document_type,
-            "validation_passed": val.passed,
-            "review_id": review_id,
-        },
-        rule_version=cls.rule_version,
-    )
-
-    return ProcessResponse(
-        document_id=doc.document_id,
-        domain=doc.domain,
-        rule_version=cls.rule_version,
-        processing_status="processed",
-        classification=cls,
-        extraction=ext,
-        validation=val,
-        review_id=review_id,
-        review_status=review_status,
-        audit_event_id=audit_id,
-    )
+    return _process_document(doc)
 
 
 @app.post("/api/v1/documents/upload", response_model=ProcessResponse)
@@ -165,18 +184,46 @@ async def api_upload(
     domain: str = Form("insurance"),
     file: UploadFile = File(...),
 ):
-    content = await file.read()
+    if domain not in ALLOWED_DOMAINS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported domain '{domain}'. Available: {sorted(ALLOWED_DOMAINS)}",
+        )
+
+    # Bounded chunked read prevents memory DoS before file decoding or OCR
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed size of {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
+
     try:
-        extracted_text, _ = extract_text_from_upload(file.filename or "", content)
+        ingested = extract_document_from_upload(
+            filename=file.filename or "",
+            content=content,
+            domain=domain,
+        )
+    except UploadTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    return api_process(
+    return _process_document(
         DocumentInput(
             document_id=document_id,
             domain=domain,
-            text=extracted_text,
-        )
+            text=ingested["text"],
+        ),
+        ingestion_metadata=ingested["metadata"],
     )
 
 

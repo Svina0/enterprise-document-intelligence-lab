@@ -65,6 +65,7 @@ class ProcessResponse(BaseModel):
     review_id: Optional[str] = None
     review_status: Optional[str] = None
     audit_event_id: str
+    ingestion_metadata: Optional[Dict[str, Any]] = None
 
 
 class ReviewDecisionRequest(BaseModel):

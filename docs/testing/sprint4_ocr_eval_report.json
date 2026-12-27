@@ -1,0 +1,182 @@
+[
+  {
+    "case_id": "INS-IMG-01",
+    "mode": "baseline_raw_psm3",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng+mar",
+    "psm": 3,
+    "preprocess": false,
+    "latency_ms": 2365.5,
+    "classification_correct": true,
+    "predicted_type": "Claim Form",
+    "validation_passed": false,
+    "review_required": true,
+    "fields_matched": 3,
+    "fields_total": 6,
+    "field_recall": 0.5,
+    "extracted_fields": {
+      "claim_reference": "CLM-4012",
+      "policy_number": "POL-88210",
+      "applicant_name": "Sneha Deshpande"
+    },
+    "mismatches": {
+      "coverage_type": {
+        "expected": "Motor Comprehensive",
+        "got": null
+      },
+      "loss_date": {
+        "expected": "2026-12-10",
+        "got": null
+      },
+      "amount": {
+        "expected": "42500.00",
+        "got": null
+      }
+    }
+  },
+  {
+    "case_id": "INS-IMG-01",
+    "mode": "improved_preprocessed",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng",
+    "psm": 6,
+    "preprocess": true,
+    "latency_ms": 1440.5,
+    "classification_correct": true,
+    "predicted_type": "Claim Form",
+    "validation_passed": true,
+    "review_required": true,
+    "fields_matched": 6,
+    "fields_total": 6,
+    "field_recall": 1.0,
+    "extracted_fields": {
+      "claim_reference": "CLM-4012",
+      "policy_number": "POL-88210",
+      "applicant_name": "Sneha Deshpande",
+      "coverage_type": "Motor Comprehensive",
+      "amount": "42500.00",
+      "loss_date": "2026-12-10"
+    },
+    "mismatches": {}
+  },
+  {
+    "case_id": "INS-IMG-01",
+    "mode": "ablation_raw_tuned_psm",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng",
+    "psm": 6,
+    "preprocess": false,
+    "latency_ms": 2538.3,
+    "classification_correct": true,
+    "predicted_type": "Claim Form",
+    "validation_passed": true,
+    "review_required": true,
+    "fields_matched": 6,
+    "fields_total": 6,
+    "field_recall": 1.0,
+    "extracted_fields": {
+      "claim_reference": "CLM-4012",
+      "policy_number": "POL-88210",
+      "applicant_name": "Sneha Deshpande",
+      "coverage_type": "Motor Comprehensive",
+      "amount": "42500.00",
+      "loss_date": "2026-12-10"
+    },
+    "mismatches": {}
+  },
+  {
+    "case_id": "GOV-IMG-01",
+    "mode": "baseline_raw_psm3",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng+mar",
+    "psm": 3,
+    "preprocess": false,
+    "latency_ms": 3367.3,
+    "classification_correct": true,
+    "predicted_type": "Ferfar / Mutation Application",
+    "validation_passed": true,
+    "review_required": true,
+    "fields_matched": 7,
+    "fields_total": 8,
+    "field_recall": 0.875,
+    "extracted_fields": {
+      "district": "सातारा",
+      "taluka": "कराड",
+      "village": "विंग",
+      "survey_number": "221",
+      "proposed_change_type": "वारस नोंद",
+      "mutation_ref": "FER-102",
+      "record_date": "2026-12-10"
+    },
+    "mismatches": {
+      "land_area": {
+        "expected": "1.45 हेक्टर",
+        "got": null
+      }
+    }
+  },
+  {
+    "case_id": "GOV-IMG-01",
+    "mode": "improved_preprocessed",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng+mar",
+    "psm": 4,
+    "preprocess": true,
+    "latency_ms": 1928.0,
+    "classification_correct": true,
+    "predicted_type": "Ferfar / Mutation Application",
+    "validation_passed": true,
+    "review_required": true,
+    "fields_matched": 7,
+    "fields_total": 8,
+    "field_recall": 0.875,
+    "extracted_fields": {
+      "district": "सातारा",
+      "taluka": "कराड",
+      "village": "विंग",
+      "survey_number": "221",
+      "mutation_ref": "FER-102",
+      "proposed_change_type": "वारस नोंद",
+      "record_date": "2026-12-10"
+    },
+    "mismatches": {
+      "land_area": {
+        "expected": "1.45 हेक्टर",
+        "got": null
+      }
+    }
+  },
+  {
+    "case_id": "GOV-IMG-01",
+    "mode": "ablation_raw_tuned_psm",
+    "detected_format": "png",
+    "extension_mismatch": true,
+    "lang": "eng+mar",
+    "psm": 4,
+    "preprocess": false,
+    "latency_ms": 3486.7,
+    "classification_correct": true,
+    "predicted_type": "Ferfar / Mutation Application",
+    "validation_passed": true,
+    "review_required": true,
+    "fields_matched": 8,
+    "fields_total": 8,
+    "field_recall": 1.0,
+    "extracted_fields": {
+      "district": "सातारा",
+      "taluka": "कराड",
+      "village": "विंग",
+      "survey_number": "221",
+      "land_area": "1.45 हेक्‍टर",
+      "proposed_change_type": "वारस नोंद",
+      "mutation_ref": "FER-102",
+      "record_date": "2026-12-10"
+    },
+    "mismatches": {}
+  }
+]
