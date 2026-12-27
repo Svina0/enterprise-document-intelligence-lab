@@ -86,3 +86,18 @@ class GroundedAnalyzeRequest(BaseModel):
     domain: DomainType = "insurance"
     text: str = Field(..., min_length=1)
     top_k: int = Field(default=3, ge=1, le=5)
+
+
+class MCPToolCallRequest(BaseModel):
+    tool_name: str = Field(..., min_length=1, max_length=80)
+    arguments: Dict[str, Any] = Field(default_factory=dict)
+    caller: str = Field(default="api_client", min_length=1, max_length=64)
+
+
+class AgentInvestigateRequest(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    domain: DomainType = "insurance"
+    text: str = Field(..., min_length=1)
+    max_steps: int = Field(default=6, ge=1, le=10)
+    timeout_seconds: float = Field(default=10.0, gt=0.05, le=30.0)
+    top_k: int = Field(default=3, ge=1, le=5)

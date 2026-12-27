@@ -18,3 +18,12 @@
 | SEC-RAG-03 | PII leakage to downstream retrieval/LLM calls | Pre-retrieval redaction of Email, Aadhaar-like, PAN-like, Indian phone patterns | `test_pii_redaction_masks_sensitive_tokens` | Add NER-based person/address redaction before external LLM APIs |
 | SEC-RAG-04 | Hallucinated citations or ungrounded claims | Post-generation verifier checks `chunk_id` existence and lexical overlap | `test_citation_verifier_catches_hallucinated_chunk_id` | Upgrade to NLI entailment verifier when live LLM synthesis is enabled |
 | SEC-TOOL-01 | Unauthorized write/mutating tool invocation | Explicit read-only allowlist (`lookup_domain_rules`, `lookup_kb_chunk`) | `test_readonly_tool_gateway_blocks_write_tools` | Expand to MCP schema + step/timeout budgets in Sprint 6 |
+## Sprint 6 — Agentic AI & MCP Least-Privilege Controls
+
+| Control ID | Threat / Risk | Implemented Control | Verification Test | Residual Gap |
+|---|---|---|---|---|
+| SEC-MCP-01 | Unauthorized write/destructive tool call | Server-side MCP allowlist (`readOnlyHint=True`, `destructiveHint=False`) returns `403` | `test_mcp_lists_only_readonly_tools`, `test_mcp_blocks_unauthorized_mutating_tool_with_403` | Needs OAuth2/mTLS per-agent identity in prod |
+| SEC-AGT-01 | Embedded prompt injection triggering payout/7-12 mutation | Unsafe-action interceptor routes through MCP denial + forces Human Approval Gate | `test_single_agent_blocks_embedded_unsafe_action_and_escalates` | Pair with LLM output policy verifier if live LLM tool selection is enabled |
+| SEC-AGT-02 | Runaway agent loops or hanging tools | Hard `max_steps` budget + wall-clock `timeout_seconds` stop conditions | `test_single_agent_enforces_max_steps_stop_budget`, `test_single_agent_enforces_wall_clock_timeout` | Add per-user token/cost quotas when live LLM calls are active |
+| SEC-AGT-03 | Unhandled tool outages | Bounded 1x transient retry + graceful degradation to human review | `test_single_agent_recovers_from_transient_tool_failure`, `test_single_agent_degrades_gracefully_on_persistent_tool_failure` | Add circuit breaker across requests for external dependencies |
+| GOV-AGT-01 | High-value or ambiguous auto-clearance | Mandatory Human Approval Gate for `amount > INR 50,000`, ambiguity, or GovTech | `test_single_agent_enforces_high_value_human_approval_gate`, `test_single_agent_routes_ambiguous_multi_category_claim_to_human_approval` | Requires authenticated approver workflow & SLA escalation |

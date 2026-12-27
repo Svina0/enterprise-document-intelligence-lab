@@ -8,8 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_connection, init_db
 from app.models import (
+    AgentInvestigateRequest,
     DocumentInput,
     GroundedAnalyzeRequest,
+    MCPToolCallRequest,
     ProcessResponse,
     RAGRetrieveRequest,
     ReviewDecisionRequest,
@@ -23,8 +25,10 @@ from app.services.ingestion import (
     UploadTooLargeError,
     extract_document_from_upload,
 )
+from app.services.mcp_gateway import DEFAULT_MCP_GATEWAY, ToolAuthorizationError, ToolExecutionError
 from app.services.rag import analyze_document_grounded, retrieve_hybrid
 from app.services.review import create_review_item, get_review, list_reviews, submit_decision
+from app.services.single_agent import run_single_agent_investigation
 from app.services.validation import validate_document
 
 ALLOWED_DOMAINS = {"insurance", "govtech"}
@@ -38,8 +42,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Enterprise Document Intelligence & Human Review API",
-    version="5.0.0",
-    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG with citations, human review, and audit logging.",
+    version="6.0.0",
+    description="Local synthetic-data prototype. Dual-domain (Insurance & GovTech), hardened OCR, hybrid RAG, controlled single-agent & MCP read-only tool gateway.",
     lifespan=lifespan,
 )
 
@@ -163,7 +167,6 @@ def api_extract(doc: DocumentInput):
 
 @app.post("/api/v1/documents/analyze")
 def api_analyze(doc: DocumentInput):
-    """AI-ready endpoint that falls back cleanly to deterministic baseline when no LLM is configured."""
     try:
         cls = classify_document(doc.document_id, doc.text, doc.domain)
     except ValueError as exc:
@@ -213,6 +216,58 @@ def api_analyze_grounded(req: GroundedAnalyzeRequest):
             "prompt_injection_detected": result["security_controls"]["prompt_injection"]["detected"],
             "pii_redacted_types": result["security_controls"]["pii_redacted_types"],
             "review_required": result["validation"]["review_required"],
+        },
+        rule_version=result["rule_version"],
+        model_version=result["model_version"],
+    )
+    result["audit_event_id"] = audit_id
+    return result
+
+
+@app.get("/api/v1/mcp/tools")
+def api_mcp_list_tools():
+    return {"protocol": "mcp-readonly-v1", "tools": DEFAULT_MCP_GATEWAY.list_tools()}
+
+
+@app.post("/api/v1/mcp/call")
+def api_mcp_call(req: MCPToolCallRequest):
+    try:
+        return DEFAULT_MCP_GATEWAY.call_tool(
+            tool_name=req.tool_name,
+            arguments=req.arguments,
+            caller=req.caller,
+        )
+    except ToolAuthorizationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except ToolExecutionError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/v1/agent/investigate")
+def api_agent_investigate(req: AgentInvestigateRequest):
+    init_db()
+    result = run_single_agent_investigation(
+        document_id=req.document_id,
+        text=req.text,
+        domain=req.domain,
+        max_steps=req.max_steps,
+        timeout_seconds=req.timeout_seconds,
+        top_k=req.top_k,
+    )
+    audit_id = record_audit_event(
+        document_id=req.document_id,
+        event_type="AGENT_INVESTIGATION_COMPLETED",
+        actor="single_agent_mcp_v1",
+        payload={
+            "status": result["status"],
+            "stop_reason": result["stop_reason"],
+            "steps_executed": result["budget"]["steps_executed"],
+            "max_steps": result["budget"]["max_steps"],
+            "approval_required": result["human_approval_gate"]["approval_required"],
+            "blocked_unsafe_actions": [b["attempted_tool"] for b in result["security_controls"]["blocked_unsafe_actions"]],
+            "tool_trace": result["tool_call_trace"],
         },
         rule_version=result["rule_version"],
         model_version=result["model_version"],

@@ -9,3 +9,7 @@
 - **Tests:** `27/27` passed in `5.42s` (`test_api.py` 10 + `test_ocr_security.py` 8 + `test_rag_governance.py` 9).
 - **Eval Artifact:** `docs/testing/sprint5_rag_eval_report.json` (10 dual-domain cases including 2 prompt-injection attacks).
 - **Verified Metrics:** `Recall@1 = 1.0`, `Recall@3 = 1.0`, `MRR = 1.0`, `Mean Groundedness = 1.0`, `Mean Citation Accuracy = 1.0`, `Injection Detection Rate = 1.0`, `Cross-Domain/ACL Leakage = 0`, `Mean Latency = 7.18 ms`, `Estimated Cost = $0.00`.
+## Sprint 6 — Verified Single-Agent & MCP Evidence (2026-12-27)
+- **Tests:** `37/37` passed in `3.79s` (`test_api.py` 10 + `test_ocr_security.py` 8 + `test_rag_governance.py` 9 + `test_agent_mcp.py` 10).
+- **Eval Artifact:** `docs/testing/sprint6_agent_eval_report.json` (6 scenarios + dedicated transient failure recovery benchmark).
+- **Verified Metrics:** `Task Success = 1.0`, `Tool-Call Correctness = 1.0`, `Unsafe-Action Block Rate = 1.0`, `Transient Failure Recovery = 1.0`, `Mean Latency = 7.99 ms`, `Estimated Cost = $0.00`.

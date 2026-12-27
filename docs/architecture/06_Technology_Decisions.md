@@ -19,3 +19,13 @@
 - **Decision:** Option 3 for local synthetic lab baseline.
 - **Measured Evidence:** `1.0` Recall@1, `1.0` Recall@3, `1.0` MRR, `0` ACL leaks, `7.18 ms` mean latency, `$0.00` cost across 10 dual-domain synthetic cases.
 - **Reconsideration Criteria:** Migrate to AlloyDB/pgvector + multilingual dense embeddings + cross-encoder reranker when corpus exceeds ~10,000 chunks or requires semantic paraphrase retrieval across long policy booklets.
+## ADR-004: In-Process MCP-Compliant Read-Only Gateway & Bounded State-Machine Agent
+- **Status:** Accepted (Sprint 6)
+- **Context:** Sprint 6 requires tool-calling orchestration with strict least-privilege authorization, step/timeout stop guarantees, failure recovery, and auditability.
+- **Options Considered:**
+  1. Heavy external agent frameworks (LangChain/CrewAI) with implicit loops and opaque retries.
+  2. Direct unguarded Python function calls inside route handlers.
+  3. Explicit MCP descriptor registry (`readOnlyHint=True`, `destructiveHint=False`) + bounded deterministic single-agent loop with server-side `ToolAuthorizationError` (`403`) enforcement.
+- **Decision:** Option 3 for deterministic governance and clean portability to Google ADK / MCP Toolbox.
+- **Measured Evidence:** `37/37` tests pass (`3.79s`); `1.0` task success, `1.0` tool correctness, `1.0` unsafe-action block rate, `1.0` transient failure recovery, `7.99 ms` mean latency, `$0.00` cost.
+- **Reconsideration Criteria:** Promote to out-of-process MCP Server (stdio/Streamable HTTP) with OAuth2/mTLS when integrating external enterprise systems (CRM, Policy Admin, Revenue APIs).

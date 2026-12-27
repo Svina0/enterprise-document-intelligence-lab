@@ -33,3 +33,22 @@ flowchart LR
     VER -->|Low Groundedness or GovTech| HITL
     VER --> AUD[(SQLite Audit: GROUNDED_ANALYSIS_COMPLETED)]
 ```
+## Sprint 6 — Controlled Single-Agent & MCP Read-Only Tool Architecture
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Agent as Single-Agent Orchestrator (max_steps / timeout)
+    participant Guard as Injection & Unsafe-Action Guard
+    participant MCP as MCP Read-Only Tool Gateway
+    participant Audit as SQLite Audit Log
+
+    Client->>Agent: POST /api/v1/agent/investigate
+    Agent->>Guard: Scan prompt injection + redact PII + check unsafe action intent
+    Guard-->>MCP: Attempted mutating tool -> 403 BLOCKED_BY_MCP_GATEWAY
+    loop Bounded Read-Only Steps (<= max_steps, <= timeout)
+        Agent->>MCP: call_tool(check_dup / classify / extract / validate / rules / retrieve)
+        MCP-->>Agent: tool output + latency_ms (1x retry on transient error)
+    end
+    Agent->>Audit: Record AGENT_INVESTIGATION_COMPLETED + full tool_call_trace
+    Agent-->>Client: Findings + Human Approval Gate (Escalated or Ready)
+```
