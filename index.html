@@ -13,7 +13,7 @@
         <h1>Enterprise Document Intelligence &amp; Human Review</h1>
         <p class="subtitle">Insurance Document Triage &mdash; Independent Proof of Value</p>
       </div>
-      <div class="badge-pov">v1.0 &bull; Rule-Based POC</div>
+      <div class="badge-pov">Static Browser POC &bull; v8.0.0 Live Sandbox Available</div>
     </div>
   </header>
 
@@ -21,8 +21,34 @@
     <!-- Responsible AI Disclaimer -->
     <section class="disclaimer-banner" role="alert">
       <strong>Responsible AI Disclaimer:</strong>
-      This is a synthetic-data, rule-based demonstration. It is not yet an AI model.
+      This static page demonstrates the Sprint 1 browser-only rule baseline on synthetic data.
       No real insurance decisions are automated. Do not enter confidential, personal, or client data.
+    </section>
+
+    <!-- Live v8.0.0 Public Sandbox Callout -->
+    <section
+      style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; border-radius:8px; padding:1rem 1.25rem; margin:1rem 0 1.25rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;"
+      aria-label="Live Interactive Sandbox"
+    >
+      <div style="flex:1 1 320px; font-size:0.94rem; color:#1e293b;">
+        <strong>Want the full v8.0.0 live engine?</strong>
+        Try live bilingual English + Marathi OCR uploads, Hybrid RAG, Prompt-Injection Defense,
+        MCP <code>403</code> Write-Blocking, Multi-Agent PII Isolation, and LLMOps Drift/Readiness in our public synthetic sandbox.
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <a
+          href="https://huggingface.co/spaces/Vinay025/enterprise-document-intelligence-lab"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:inline-block; padding:0.6rem 1rem; background:#2563eb; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:600; font-size:0.9rem;"
+        >Try Live Interactive Demo (v8.0.0) &rarr;</a>
+        <a
+          href="https://github.com/Svina0/enterprise-document-intelligence-lab"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:inline-block; padding:0.6rem 0.9rem; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1; text-decoration:none; border-radius:6px; font-weight:600; font-size:0.9rem;"
+        >GitHub Repo</a>
+      </div>
     </section>
 
     <!-- A. Executive KPI Cards -->
@@ -152,7 +178,9 @@
 
   <footer class="app-footer">
     <div class="container">
-      Enterprise Document Intelligence Lab &bull; Independent Synthetic Proof of Value &bull; Local Browser Execution Only
+      Enterprise Document Intelligence Lab &bull; Independent Synthetic Proof of Value &bull;
+      <a href="api-demo.html" style="color:inherit;">Local API Bridge</a> &bull;
+      <a href="https://huggingface.co/spaces/Vinay025/enterprise-document-intelligence-lab" target="_blank" rel="noopener noreferrer" style="color:inherit;">Live v8.0.0 Sandbox</a>
     </div>
   </footer>
 
